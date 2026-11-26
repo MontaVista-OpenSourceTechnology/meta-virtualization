@@ -69,6 +69,13 @@ do_image_oci[depends] += "jq-native:do_populate_sysroot"
 # Package manager native tools for multi-layer mode with package installation
 OCI_PM_DEPENDS = "${@oci_get_pm_depends(d)}"
 do_image_oci[depends] += "${OCI_PM_DEPENDS}"
+# Packages layers are installed by rpm into oci-layer-rootfs from
+# do_image_oci, as do_rootfs installs into ${WORKDIR}/rootfs. rpm needs fake
+# root there: it chowns the files it installs and chroots for each
+# transaction, and both fail in the task's user namespace outside pseudo.
+# The owners pseudo records are not used, as the layers are copied into the
+# bundle without them.
+PSEUDO_INCLUDE_PATHS .= ",${WORKDIR}/oci-layer-rootfs"
 
 def oci_pkg_type(d):
     """Resolve IMAGE_PKGTYPE with a single, documented default.

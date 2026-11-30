@@ -319,7 +319,8 @@ OCI_RUNTIME_MOUNTS ?= "\
 OCI_RUNTIME_NAMESPACES ?= "cgroup pid network ipc uts mount"
 # User namespace mappings, as containerID:hostID:size. Setting them gives the
 # container a private user namespace, so 'user' needn't be listed above. Set both,
-# for example "0:100000:65536" maps container root to host uid 100000.
+# for example "0:100000:65536" maps container root to host uid 100000. The rootfs
+# in the bundle is then owned by the host ids, 100000 for root's files.
 OCI_RUNTIME_UID_MAPPINGS ?= ""
 OCI_RUNTIME_GID_MAPPINGS ?= ""
 # Each capability set defaults to OCI_RUNTIME_CAPABILITIES

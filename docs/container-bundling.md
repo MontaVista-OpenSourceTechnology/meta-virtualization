@@ -333,7 +333,7 @@ nothing at all. See `image-oci.bbclass` for the defaults.
 |----------|--------|
 | `OCI_RUNTIME_MOUNTS` | `destination:type:source[:option,option]` |
 | `OCI_RUNTIME_NAMESPACES` | `type` for a private one, `type=/path` to join one. Not listed means shared with the host |
-| `OCI_RUNTIME_UID_MAPPINGS`, `OCI_RUNTIME_GID_MAPPINGS` | `containerID:hostID:size`. Setting both gives a private `user` namespace |
+| `OCI_RUNTIME_UID_MAPPINGS`, `OCI_RUNTIME_GID_MAPPINGS` | `containerID:hostID:size`. Setting both gives a private `user` namespace, and the rootfs is owned by the mapped host ids |
 | `OCI_RUNTIME_CAPABILITIES` | Default for each set below |
 | `OCI_RUNTIME_CAPABILITIES_BOUNDING`, `_EFFECTIVE`, `_INHERITABLE`, `_PERMITTED`, `_AMBIENT` | Capability names |
 | `OCI_RUNTIME_DEVICES` | `path:type:major:minor[:mode[:uid:gid]]`, with an octal mode. Also allows access to the device |

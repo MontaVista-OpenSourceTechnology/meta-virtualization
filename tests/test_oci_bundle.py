@@ -244,10 +244,15 @@ class TestBundleArchive:
         os.mkfifo(rootfs / "fifo")
         return bundle
 
-    def archive(self, meta_virt_dir, runtime_config, bundle, tmp_path):
+    def archive(self, meta_virt_dir, runtime_config, bundle, tmp_path, **overrides):
+        """Configure and archive the bundle, as oci_deploy_bundle does."""
+        configure = class_function(meta_virt_dir / "classes" / "image-oci-umoci.inc",
+                                   "oci_configure_bundle")
+        configure(bundle / "config.json", runtime_config(**overrides))
         output = tmp_path / "out.tar"
         script = meta_virt_dir / "scripts" / "oci-bundle-archive.py"
-        subprocess.run([sys.executable, script, bundle, output], check=True)
+        subprocess.run([sys.executable, script, bundle, output], check=True,
+                       capture_output=True, text=True)
         return tarfile.open(output)
 
     def test_layout(self, meta_virt_dir, runtime_config, bundle, tmp_path):
@@ -265,6 +270,24 @@ class TestBundleArchive:
         assert owner("rootfs/bin/uidonly") == (5, 0)
         assert owner("rootfs/bin/su") == (0, 0), "no xattr means root, not the build user"
         assert tar.getmember("rootfs/bin/su").uname == ""
+
+    def test_mapped_owners(self, meta_virt_dir, runtime_config, bundle, tmp_path):
+        tar = self.archive(meta_virt_dir, runtime_config, bundle, tmp_path,
+                           OCI_RUNTIME_UID_MAPPINGS="0:231072:65536",
+                           OCI_RUNTIME_GID_MAPPINGS="0:231072:1000 1000:300000:1000")
+        owner = lambda name: (tar.getmember(name).uid, tar.getmember(name).gid)
+        assert owner("rootfs") == (231072, 231072)
+        assert owner("rootfs/bin/su") == (231072, 231072)
+        assert owner("rootfs/home/app") == (232073, 300001)
+        assert owner("rootfs/home/app/f") == (232073, 300002)
+        assert owner("config.json") == (0, 0), "config.json is for the runtime, on the host"
+
+    def test_an_unmapped_owner_is_an_error(self, meta_virt_dir, runtime_config, bundle, tmp_path):
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            self.archive(meta_virt_dir, runtime_config, bundle, tmp_path,
+                         OCI_RUNTIME_UID_MAPPINGS="0:231072:1000",
+                         OCI_RUNTIME_GID_MAPPINGS="0:231072:65536")
+        assert "rootfs/home/app: uid 1001 is outside the uidMappings" in error.value.stderr
 
     def test_file_types_and_modes(self, meta_virt_dir, runtime_config, bundle, tmp_path):
         tar = self.archive(meta_virt_dir, runtime_config, bundle, tmp_path)

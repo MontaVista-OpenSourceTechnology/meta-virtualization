@@ -2,6 +2,7 @@
 valid_xen_archs = " \
         x86_64 x86_32 \
         arm32 arm64 \
+        riscv64 \
         "
 
 def map_xen_arch(a, d):

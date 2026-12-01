@@ -4974,9 +4974,35 @@ def _md5_bytes(data: bytes) -> str:
     return hashlib.md5(data).hexdigest()
 
 
-def _build_license_db_from_dir(common_license_dir: str) -> Dict[str, str]:
-    """Build MD5->SPDX map by scanning a common-licenses directory."""
+def _load_variant_hashes(common_license_dir: str) -> Dict[str, str]:
+    """
+    Load OE-core's files/license-hashes.csv, which sits next to
+    common-licenses and maps the md5 of known variant texts to a license.
+
+    Each row is "<md5>,<license>", for example the BSD-3-Clause text of
+    golang.org/x/*: "7998cb338f82d15c0eff93b7004d272a,BSD-3-Clause".
+    The md5 is either the exact or the crunched hash of the text.
+    """
     md5_to_spdx = {}
+    csv_path = os.path.join(os.path.dirname(os.path.normpath(common_license_dir)),
+                            'license-hashes.csv')
+    if not os.path.isfile(csv_path):
+        return md5_to_spdx
+    with open(csv_path, newline='') as f:
+        for line in f:
+            parts = line.strip().split(',')
+            if len(parts) == 2 and parts[0] and parts[1]:
+                md5_to_spdx[parts[0]] = parts[1]
+    return md5_to_spdx
+
+
+def _build_license_db_from_dir(common_license_dir: str) -> Dict[str, str]:
+    """
+    Build MD5->SPDX map from a common-licenses directory and the variant
+    hashes next to it. As in OE-core, a common-licenses hash wins over a
+    variant hash.
+    """
+    md5_to_spdx = _load_variant_hashes(common_license_dir)
     for fn in os.listdir(common_license_dir):
         path = os.path.join(common_license_dir, fn)
         if not os.path.isfile(path):
@@ -5503,6 +5529,8 @@ License Scanning:
   1. --common-license-dir <path> (explicit)
   2. Auto-detect from poky tree (walk up from script location)
   3. Bundled data/license-hashes.csv (offline fallback)
+  With 1 and 2, the variant hashes in license-hashes.csv next to the
+  common-licenses directory (OE-core's meta/files) are used as well.
 
 Examples:
   # Normal regeneration (fast, uses caches)

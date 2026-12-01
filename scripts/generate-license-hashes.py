@@ -66,6 +66,11 @@ def crunch_license(licfile):
             if line:
                 lictext.append(line)
 
+    # Only titles, copyright lines or URLs: there is no license text to
+    # compare, and an empty text would match every other empty text
+    if not lictext:
+        return None
+
     m = hashlib.md5()
     try:
         m.update(' '.join(lictext).encode('utf-8'))

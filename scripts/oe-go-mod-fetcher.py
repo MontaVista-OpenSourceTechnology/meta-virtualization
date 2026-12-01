@@ -5095,8 +5095,9 @@ def _scan_licenses_from_zip(zip_path: str, license_db: Dict[str, str]
                 basename = os.path.basename(rel_path)
                 if not _is_license_file(basename):
                     continue
-                # Only scan top-level license files (not in subdirectories)
-                # to match OE-core's first_only=True behavior
+                # Only scan top-level license files (not in subdirectories).
+                # Keep all of them: a module can have several, for example
+                # LICENSE.BSD and LICENSE.MPL-2.0
                 if '/' in rel_path:
                     continue
 
@@ -5317,7 +5318,7 @@ def _get_mvs_selected_modules(source_dir: Optional[Path] = None,
 def scan_module_licenses(modules: List[Dict], discovery_cache: str,
                          license_db: Dict[str, str],
                          selected_set: Optional[Set[str]] = None
-                         ) -> Dict[str, Tuple[str, str, str]]:
+                         ) -> Dict[str, List[Tuple[str, str, str]]]:
     """
     Scan all modules for licenses using their discovery cache zips.
 
@@ -5325,8 +5326,8 @@ def scan_module_licenses(modules: List[Dict], discovery_cache: str,
     not in that set are skipped (they appear in go.sum but are not MVS-
     selected, so they will not be unpacked at build time).
 
-    Returns dict mapping "module_path@version" to (spdx_name, license_file, md5).
-    Only the first license file per module (matching OE-core behavior).
+    Returns dict mapping "module_path@version" to a list of
+    (spdx_name, license_file, md5), one per top-level license file.
     """
     results = {}
     scanned = 0
@@ -5353,16 +5354,12 @@ def scan_module_licenses(modules: List[Dict], discovery_cache: str,
 
         licenses = _scan_licenses_from_zip(zip_path, license_db)
         if licenses:
-            # Take first match (sorted by path for determinism)
-            licenses.sort(key=lambda x: x[1])
-            spdx, rel_path, md5 = licenses[0]
-            results[key] = (spdx, rel_path, md5)
-            if spdx == 'Unknown':
-                unknown += 1
+            results[key] = sorted(licenses, key=lambda x: x[1])
+            unknown += sum(1 for spdx, _, _ in licenses if spdx == 'Unknown')
         scanned += 1
 
     msg = (f"\n  License scan: {len(results)} modules with licenses, "
-           f"{no_zip} missing zips, {unknown} unknown")
+           f"{no_zip} missing zips, {unknown} unknown license files")
     if selected_set is not None:
         msg += f", {skipped_unselected} skipped (not in selected set)"
     print(msg)
@@ -5398,13 +5395,15 @@ def _encode_go_module_path(module_path: str) -> str:
                    for c in module_path)
 
 
-def write_license_inc(output_dir: Path, license_results: Dict[str, Tuple[str, str, str]]) -> Path:
+def write_license_inc(output_dir: Path,
+                      license_results: Dict[str, List[Tuple[str, str, str]]]) -> Path:
     """
     Write go-mod-licenses.inc with LICENSE and LIC_FILES_CHKSUM.
 
     Args:
         output_dir: Recipe directory for output
-        license_results: Dict mapping "module@version" to (spdx, file, md5)
+        license_results: Dict mapping "module@version" to a list of
+                         (spdx, file, md5), one per license file
 
     Returns:
         Path to generated file
@@ -5414,8 +5413,7 @@ def write_license_inc(output_dir: Path, license_results: Dict[str, Tuple[str, st
     licenses = set()
     lic_entries = []
 
-    for mod_ver, (spdx, lic_file, md5) in license_results.items():
-        licenses.add(spdx)
+    for mod_ver, mod_licenses in license_results.items():
         # Encode the module-path portion of mod_ver — bitbake unpacks Go
         # modules using Go's filesystem-safe encoding (uppercase → !lower).
         # Version (after @) is left unchanged.
@@ -5424,10 +5422,12 @@ def write_license_inc(output_dir: Path, license_results: Dict[str, Tuple[str, st
             encoded_mod_ver = f"{_encode_go_module_path(mpath)}@{mver}"
         else:
             encoded_mod_ver = _encode_go_module_path(mod_ver)
-        # Build path matching OE-core format: pkg/mod/<module@version>/<file>
-        lic_path = f"pkg/mod/{encoded_mod_ver}/{lic_file}"
-        encoded_spdx = urllib.parse.quote_plus(spdx)
-        lic_entries.append(f"file://{lic_path};md5={md5};spdx={encoded_spdx}")
+        for spdx, lic_file, md5 in mod_licenses:
+            licenses.add(spdx)
+            # Build path matching OE-core format: pkg/mod/<module@version>/<file>
+            lic_path = f"pkg/mod/{encoded_mod_ver}/{lic_file}"
+            encoded_spdx = urllib.parse.quote_plus(spdx)
+            lic_entries.append(f"file://{lic_path};md5={md5};spdx={encoded_spdx}")
 
     tidy = _tidy_licenses(licenses)
 
@@ -5450,11 +5450,12 @@ def write_license_inc(output_dir: Path, license_results: Dict[str, Tuple[str, st
             f.write(f'    {entry} \\\n')
         f.write('"\n')
 
-    unknown_count = sum(1 for s, _, _ in license_results.values() if s == 'Unknown')
+    unknown_count = sum(1 for mod_licenses in license_results.values()
+                        for s, _, _ in mod_licenses if s == 'Unknown')
     print(f"\n  Wrote {inc_path}")
     print(f"  Licenses: {', '.join(tidy) if tidy else 'none'}")
     if unknown_count:
-        print(f"  WARNING: {unknown_count} modules with Unknown license")
+        print(f"  WARNING: {unknown_count} license files with Unknown license")
 
     return inc_path
 

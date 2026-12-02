@@ -112,6 +112,14 @@ def oci_get_pm_depends(d):
         deps += ' apt-native:do_populate_sysroot'
     return deps
 
+# image.bbclass makes every image depend on the kernel (depmod data for
+# do_rootfs, and the deployed kernel for do_build). A container doesn't boot a
+# kernel, so don't build one for it. Set to "1" if the image installs kernel
+# modules.
+OCI_IMAGE_KERNEL ?= "0"
+KERNELDEPMODDEPEND = "${@'virtual/kernel:do_packagedata' if bb.utils.to_boolean(d.getVar('OCI_IMAGE_KERNEL')) else ''}"
+KERNEL_DEPLOY_DEPEND = "${@'virtual/kernel:do_deploy' if bb.utils.to_boolean(d.getVar('OCI_IMAGE_KERNEL')) else ''}"
+
 #
 # image type configuration block
 #

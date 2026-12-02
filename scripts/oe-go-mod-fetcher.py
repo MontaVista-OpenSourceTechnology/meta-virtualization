@@ -2169,7 +2169,9 @@ def _execute(args: argparse.Namespace) -> int:
                     disc_cache = str(CURRENT_GOMODCACHE)
 
             if disc_cache and os.path.isdir(disc_cache):
-                license_db = _resolve_license_db(args.common_license_dir)
+                license_db = _resolve_license_db(args.common_license_dir,
+                                                args.license_dir,
+                                                args.license_hashes)
                 # Licenses from the existing go-mod-licenses.inc, used only
                 # for files the hash database does not identify, so a
                 # hand-corrected Unknown is kept but a database result is
@@ -4985,50 +4987,65 @@ def _md5_bytes(data: bytes) -> str:
     return hashlib.md5(data).hexdigest()
 
 
-def _load_variant_hashes(common_license_dir: str) -> Dict[str, str]:
+def _load_variant_hashes(csv_paths: List[str]) -> Dict[str, str]:
     """
-    Load OE-core's files/license-hashes.csv, which sits next to
-    common-licenses and maps the md5 of known variant texts to a license.
+    Load license-hashes.csv files, which map the md5 of known variant
+    license texts to a license. OE-core has one next to common-licenses
+    and any layer can add its own as files/license-hashes.csv. A later
+    file overrides an earlier one, as OE-core reads them in BBPATH order.
 
     Each row is "<md5>,<license>", for example the BSD-3-Clause text of
     golang.org/x/*: "7998cb338f82d15c0eff93b7004d272a,BSD-3-Clause".
     The md5 is either the exact or the crunched hash of the text.
     """
     md5_to_spdx = {}
-    csv_path = os.path.join(os.path.dirname(os.path.normpath(common_license_dir)),
-                            'license-hashes.csv')
-    if not os.path.isfile(csv_path):
-        return md5_to_spdx
-    with open(csv_path, newline='') as f:
-        for line in f:
-            parts = line.strip().split(',')
-            if len(parts) == 2 and parts[0] and parts[1]:
-                md5_to_spdx[parts[0]] = parts[1]
+    for csv_path in csv_paths:
+        if not os.path.isfile(csv_path):
+            continue
+        with open(csv_path, newline='') as f:
+            for line in f:
+                parts = line.strip().split(',')
+                if len(parts) == 2 and parts[0] and parts[1]:
+                    md5_to_spdx[parts[0]] = parts[1]
     return md5_to_spdx
 
 
-def _build_license_db_from_dir(common_license_dir: str) -> Dict[str, str]:
+def _build_license_db_from_dir(common_license_dir: str,
+                               license_dirs: Optional[List[str]] = None,
+                               hash_csvs: Optional[List[str]] = None) -> Dict[str, str]:
     """
-    Build MD5->SPDX map from a common-licenses directory and the variant
-    hashes next to it. As in OE-core, a common-licenses hash wins over a
-    variant hash.
+    Build MD5->SPDX map from the license texts in common-licenses and any
+    extra license directories (LICENSE_PATH), and the variant hashes in
+    the license-hashes.csv next to common-licenses plus any extra ones.
+    As in OE-core, a license text hash wins over a variant hash.
     """
-    md5_to_spdx = _load_variant_hashes(common_license_dir)
-    for fn in os.listdir(common_license_dir):
-        path = os.path.join(common_license_dir, fn)
-        if not os.path.isfile(path):
+    oe_csv = os.path.join(os.path.dirname(os.path.normpath(common_license_dir)),
+                          'license-hashes.csv')
+    csvs = [oe_csv]
+    for csv_path in hash_csvs or []:
+        if os.path.realpath(csv_path) != os.path.realpath(oe_csv):
+            csvs.append(csv_path)
+    md5_to_spdx = _load_variant_hashes(csvs)
+
+    for lic_dir in [common_license_dir] + (license_dirs or []):
+        if not os.path.isdir(lic_dir):
+            print(f"  WARNING: license directory not found: {lic_dir}")
             continue
-        with open(path, 'rb') as f:
-            data = f.read()
-        exact_md5 = _md5_bytes(data)
-        md5_to_spdx[exact_md5] = fn
-        try:
-            text = data.decode('utf-8', errors='surrogateescape')
-        except Exception:
-            continue
-        crunched = _crunch_license_text(text)
-        if crunched:
-            md5_to_spdx[crunched] = fn
+        for fn in os.listdir(lic_dir):
+            path = os.path.join(lic_dir, fn)
+            if not os.path.isfile(path):
+                continue
+            with open(path, 'rb') as f:
+                data = f.read()
+            exact_md5 = _md5_bytes(data)
+            md5_to_spdx[exact_md5] = fn
+            try:
+                text = data.decode('utf-8', errors='surrogateescape')
+            except Exception:
+                continue
+            crunched = _crunch_license_text(text)
+            if crunched:
+                md5_to_spdx[crunched] = fn
     return md5_to_spdx
 
 
@@ -5061,18 +5078,20 @@ def _find_common_license_dir() -> Optional[str]:
     return None
 
 
-def _resolve_license_db(common_license_dir: Optional[str]) -> Dict[str, str]:
+def _resolve_license_db(common_license_dir: Optional[str],
+                        license_dirs: Optional[List[str]] = None,
+                        hash_csvs: Optional[List[str]] = None) -> Dict[str, str]:
     """Resolve the license hash database using the priority order."""
     # Option 1: Explicit --common-license-dir
     if common_license_dir and os.path.isdir(common_license_dir):
-        db = _build_license_db_from_dir(common_license_dir)
+        db = _build_license_db_from_dir(common_license_dir, license_dirs, hash_csvs)
         print(f"  License DB: {len(db)} hashes from {common_license_dir}")
         return db
 
     # Option 2: Auto-detect from poky tree
     auto_dir = _find_common_license_dir()
     if auto_dir:
-        db = _build_license_db_from_dir(auto_dir)
+        db = _build_license_db_from_dir(auto_dir, license_dirs, hash_csvs)
         print(f"  License DB: {len(db)} hashes (auto-detected {auto_dir})")
         return db
 
@@ -5571,7 +5590,8 @@ License Scanning:
   2. Auto-detect from poky tree (walk up from script location)
   3. Bundled data/license-hashes.csv (offline fallback)
   With 1 and 2, the variant hashes in license-hashes.csv next to the
-  common-licenses directory (OE-core's meta/files) are used as well.
+  common-licenses directory (OE-core's meta/files) are used as well,
+  plus any --license-dir (LICENSE_PATH) and --license-hashes files.
 
 Examples:
   # Normal regeneration (fast, uses caches)
@@ -5767,6 +5787,21 @@ Examples:
     parser.add_argument(
         "--common-license-dir",
         help="Path to OE-core common-licenses directory (auto-detected if not specified)"
+    )
+
+    parser.add_argument(
+        "--license-dir",
+        action="append",
+        default=[],
+        help="Extra directory of license texts, as in LICENSE_PATH (repeatable)"
+    )
+
+    parser.add_argument(
+        "--license-hashes",
+        action="append",
+        default=[],
+        help="Extra license-hashes.csv of known variant texts, such as a "
+             "layer's files/license-hashes.csv (repeatable, later wins)"
     )
 
     parser.add_argument(

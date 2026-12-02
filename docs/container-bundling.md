@@ -141,6 +141,18 @@ Result: 2 layers (container-base layer + myapp layer)
 For external images (docker.io, quay.io), use `container-bundle` with
 `CONTAINER_BUNDLE_DEPLOY = "1"` to fetch and deploy them first.
 
+The image also starts with the base's configuration (entrypoint, cmd, env,
+labels and so on). The recipe's settings replace or add to it, and a setting
+left empty keeps the base's value. To drop something the base sets, list it in
+`OCI_IMAGE_CLEAR`:
+
+    # no Cmd at all, even though container-base has /bin/sh
+    OCI_IMAGE_CLEAR = "cmd"
+    OCI_IMAGE_CMD = ""
+
+`OCI_IMAGE_CLEAR` takes any of `cmd entrypoint env labels ports volumes`. The
+fields are cleared first, then the recipe's values are written.
+
 ### Multi-Layer Mode (OCI_LAYERS)
 
 Create explicit layers with fine-grained control:
@@ -302,6 +314,26 @@ Disable caching with `OCI_LAYER_CACHE = "0"` if you:
     # docker run image google.com → curl google.com
 
 Use CMD for base images (flexible). Use ENTRYPOINT for wrapper tools.
+
+The image runs the entrypoint followed by the cmd. `OCI_IMAGE_CMD` defaults to
+`/bin/sh`, so an image with no entrypoint gives a shell. If you set only an
+entrypoint, that `/bin/sh` is passed to it as an argument. Set `OCI_IMAGE_CMD`
+as well, to the program's default arguments or to "":
+
+    OCI_IMAGE_ENTRYPOINT = "/usr/bin/myapp"
+    OCI_IMAGE_CMD = ""
+    # docker run image           → /usr/bin/myapp
+    # docker run image --verbose → /usr/bin/myapp --verbose
+
+Or leave the entrypoint empty and put the whole command in `OCI_IMAGE_CMD`.
+`container-app-base` sets only an entrypoint (from `CONTAINER_APP_CMD`), so
+recipes built on it should set `OCI_IMAGE_CMD` too.
+
+### Kernel
+
+A container image doesn't build the kernel. If the image installs kernel
+modules, set `OCI_IMAGE_KERNEL = "1"` so the kernel is built and depmod has
+what it needs.
 
 ### OCI Runtime Bundle Output
 

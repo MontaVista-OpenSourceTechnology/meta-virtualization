@@ -131,6 +131,11 @@ OCI_IMAGE_SUBARCH ?= "${@oci_map_subarch(d.getVar('TARGET_ARCH'), d.getVar('TUNE
 OCI_IMAGE_ENTRYPOINT ?= ""
 OCI_IMAGE_ENTRYPOINT_ARGS ?= ""
 OCI_IMAGE_CMD ?= "/bin/sh"
+
+# With OCI_BASE_IMAGE, the image starts with the base's config, and an empty
+# variable above keeps the base's value. List the fields to clear from the base
+# first: any of cmd entrypoint env labels ports volumes, e.g. "cmd".
+OCI_IMAGE_CLEAR ?= ""
 OCI_IMAGE_WORKINGDIR ?= ""
 OCI_IMAGE_STOPSIGNAL ?= ""
 

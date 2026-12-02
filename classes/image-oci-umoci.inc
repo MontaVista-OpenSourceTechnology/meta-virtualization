@@ -843,6 +843,22 @@ IMAGE_CMD:oci() {
     fi
 
     bbdebug 1 "OCI: configuring image"
+    # Clear fields inherited from OCI_BASE_IMAGE before this image's values are
+    # written. Entries are field names, e.g. "cmd entrypoint env".
+    for oci_clear_field in ${OCI_IMAGE_CLEAR}; do
+	case "$oci_clear_field" in
+	    cmd|entrypoint|env|labels)
+		oci_clear_key="config.$oci_clear_field" ;;
+	    ports)
+		oci_clear_key="config.exposedports" ;;
+	    volumes)
+		oci_clear_key="config.volume" ;;
+	    *)
+		bbfatal "OCI: unknown field '$oci_clear_field' in OCI_IMAGE_CLEAR, use one or more of: cmd entrypoint env labels ports volumes" ;;
+	esac
+	bbdebug 1 "OCI: umoci config --image $image_name:${OCI_IMAGE_TAG} --clear=$oci_clear_key"
+	umoci config --image $image_name:${OCI_IMAGE_TAG} --clear=$oci_clear_key
+    done
     if [ -n "${OCI_IMAGE_LABELS}" ]; then
 	for l in ${OCI_IMAGE_LABELS}; do
 	    bbdebug 1 "OCI: umoci config --image $image_name:${OCI_IMAGE_TAG} --config.label \"$l\""

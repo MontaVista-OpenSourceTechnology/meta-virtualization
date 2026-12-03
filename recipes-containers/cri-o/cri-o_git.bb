@@ -14,9 +14,9 @@ At a high level, we expect the scope of cri-o to be restricted to the following 
  - Resource isolation as required by the CRI \
  "
 
-SRCREV_cri-o = "c2aaa4071694be6d6a70a581d8e10c6e2e5ea05a"
+SRCREV_cri-o = "426d5cbc4d2a12bbcfc4edd87152abf408a36362"
 SRC_URI = "\
-	git://github.com/cri-o/cri-o.git;branch=release-1.37;name=cri-o;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX} \
+	git://github.com/cri-o/cri-o.git;branch=release-1.38;name=cri-o;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX} \
         file://crio.conf \
         file://run-ptest \
 	"

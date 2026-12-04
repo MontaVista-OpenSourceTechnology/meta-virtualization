@@ -480,7 +480,7 @@ run a runtime bundle, so the tarball from a recipe with
 With the `crun` or `runc` container profile, every container recipe builds a
 bundle, and the runtime is installed and is the default for entries without one:
 
-    require conf/distro/include/container-host-crun.conf
+    OE_FRAGMENTS += "meta-virtualization/container-host-crun"
     BUNDLED_CONTAINERS = "myapp-container:autostart"
 
 With another profile, install the runtime yourself:

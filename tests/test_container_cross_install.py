@@ -726,12 +726,14 @@ def _detect_containers_from_rootfs(build_dir, machine, image):
         if result.returncode == 0 and result.stdout.strip():
             try:
                 repos = json.loads(result.stdout)
-                # Docker repositories.json format: {"Repositories": {"name:tag": {"name:tag": "sha256:..."}}}
-                if 'Repositories' in repos:
-                    for name in repos['Repositories'].keys():
-                        # Extract just the name part (before :tag)
-                        container_name = name.split(':')[0] if ':' in name else name
-                        docker_containers.append(container_name)
+                # Docker repositories.json format:
+                #   {"Repositories": {"busybox": {"busybox:1.36": "sha256:...",
+                #                                 "busybox@sha256:...": "sha256:..."}}}
+                # Keep name:tag, skip the digest references.
+                for refs in repos.get('Repositories', {}).values():
+                    for ref in refs:
+                        if '@' not in ref:
+                            docker_containers.append(ref)
             except json.JSONDecodeError:
                 pass
 
@@ -747,12 +749,9 @@ def _detect_containers_from_rootfs(build_dir, machine, image):
                 for img in images:
                     if 'names' in img and img['names']:
                         for name in img['names']:
-                            # Extract container name from full reference
-                            # e.g., "docker.io/library/container-base:latest" -> "container-base"
-                            parts = name.split('/')
-                            last_part = parts[-1] if parts else name
-                            container_name = last_part.split(':')[0] if ':' in last_part else last_part
-                            podman_containers.append(container_name)
+                            # Keep name:tag of the last path element, e.g.
+                            # "docker.io/library/busybox:1.36" -> "busybox:1.36"
+                            podman_containers.append(name.split('/')[-1])
             except json.JSONDecodeError:
                 pass
 
@@ -915,7 +914,7 @@ class TestBundledContainersBoot:
         assert expected, \
             f"No {runtime} containers detected in rootfs (profile={profile})"
 
-        missing = [c for c in expected if c not in output]
+        missing = [c for c in expected if c.split(':')[0] not in output]
         assert not missing, \
             f"Missing {runtime} containers: {missing}\nOutput:\n{output}"
 
@@ -931,9 +930,13 @@ class TestBundledContainersBoot:
         assert expected, \
             f"No {runtime} containers detected in rootfs (profile={profile})"
 
+        # Bundled images keep their own tag (remote bundles such as
+        # busybox:1.36 are not :latest); names without one are :latest.
         container = expected[0]
+        if ':' not in container:
+            container += ':latest'
         output = profiled_session.run_command(
-            f'{runtime} run --rm --entrypoint /bin/echo {container}:latest "CONTAINER_WORKS"',
+            f'{runtime} run --rm --entrypoint /bin/echo {container} "CONTAINER_WORKS"',
             timeout=60
         )
         print(f"{runtime} run output ({profile}):\n{output}")

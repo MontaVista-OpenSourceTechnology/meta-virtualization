@@ -463,14 +463,12 @@ class TestSingleLayerBackwardCompat:
             pytest.skip("Build failed")
 
         # Find the OCI directory
-        oci_dirs = list(deploy_dir.glob("app-container-*-oci"))
-        # Filter out multilayer
-        oci_dirs = [d for d in oci_dirs if "multilayer" not in d.name]
-
-        if not oci_dirs:
+        # Not a glob: app-container-curl, -layered and -multilayer match
+        # app-container-*-oci and have more than one layer.
+        oci_dir = deploy_dir / "app-container-latest-oci"
+        if not oci_dir.exists():
             pytest.skip("No OCI directory found for app-container")
 
-        oci_dir = oci_dirs[0]
         if oci_dir.is_symlink():
             oci_dir = oci_dir.resolve()
 

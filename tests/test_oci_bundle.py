@@ -620,12 +620,18 @@ class TestRestartPolicy:
 
 
 @pytest.fixture(scope="module")
-def bundle_tar(request, build_dir, machine):
+def bundle_tar(request, build_dir, machine, tmp_path_factory):
     """The test recipe's bundle, built unless --oci-bundle gives one."""
     given = request.config.getoption("--oci-bundle")
     if given:
         return Path(given)
-    result = run_bitbake(build_dir, TEST_RECIPE, timeout=3600)
+    # The tests check a bundle without a user namespace. Clear any
+    # mappings local.conf sets for the test recipe.
+    conf = tmp_path_factory.mktemp("bundle") / "bundle-test.conf"
+    conf.write_text(
+        f'OCI_RUNTIME_UID_MAPPINGS:pn-{TEST_RECIPE} = ""\n'
+        f'OCI_RUNTIME_GID_MAPPINGS:pn-{TEST_RECIPE} = ""\n')
+    result = run_bitbake(build_dir, TEST_RECIPE, extra_args=["-R", str(conf)], timeout=3600)
     if result.returncode != 0:
         pytest.fail(f"Build failed:\nstdout: {result.stdout}\nstderr: {result.stderr}")
     return build_dir / "tmp" / "deploy" / "images" / machine / f"{TEST_RECIPE}-latest-oci-bundle.tar"

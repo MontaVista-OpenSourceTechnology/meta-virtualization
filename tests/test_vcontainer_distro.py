@@ -302,16 +302,16 @@ class TestOCIMultiarchClassUpdated:
 
 
 class TestMetaVirtHostConf:
-    """Test meta-virt-host.conf includes container multiconfigs."""
+    """Test the meta-virt-host fragment includes container multiconfigs."""
 
     def test_bbmulticonfig_has_container_mcs(self, meta_virt_dir):
-        content = (meta_virt_dir / "conf" / "distro" / "include" / "meta-virt-host.conf").read_text()
+        content = (meta_virt_dir / "conf" / "fragments" / "meta-virt-host.conf").read_text()
         assert "container-aarch64" in content
         assert "container-x86-64" in content
 
     def test_bbmulticonfig_still_has_vruntime(self, meta_virt_dir):
         """Existing vruntime MCs must not be removed."""
-        content = (meta_virt_dir / "conf" / "distro" / "include" / "meta-virt-host.conf").read_text()
+        content = (meta_virt_dir / "conf" / "fragments" / "meta-virt-host.conf").read_text()
         assert "vruntime-aarch64" in content
         assert "vruntime-x86-64" in content
 

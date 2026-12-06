@@ -118,6 +118,9 @@ QB_XEN_CMDLINE_EXTRA = "dom0_mem=512M"
 QB_DEFAULT_KERNEL ?= "none"
 QB_DEFAULT_FSTYPE ?= "wic"
 QB_DEFAULT_FSTYPE:qemux86-64 = "wic"
+# qemuarm64 loads Xen and the dom0 kernel directly and boots the ext4 rootfs.
+QB_DEFAULT_FSTYPE:qemuarm64 = "ext4"
+IMAGE_FSTYPES:append:qemuarm64 = " ext4"
 QB_FSINFO ?= "wic:kernel-in-fs"
 QB_SERIAL_OPT = "-serial mon:stdio"
 # qemux86-64 machine does not include 'wic' in IMAGE_FSTYPES, which is needed

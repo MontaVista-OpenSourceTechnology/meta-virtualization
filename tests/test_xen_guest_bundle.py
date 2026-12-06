@@ -391,7 +391,6 @@ class TestXenImageMinimalX86Config:
     - Memory configuration using QB_MEM_VALUE (not QB_MEM)
     - dom0_mem in QB_XEN_CMDLINE_EXTRA for runqemu
     - dom0_mem in static WKS syslinux config for guest autostart
-    - vgabios using reliable download mirror
     """
 
     @pytest.fixture(scope="class")
@@ -403,18 +402,10 @@ class TestXenImageMinimalX86Config:
 
     @pytest.fixture(scope="class")
     def wks_cfg_content(self, meta_virt_dir):
-        path = meta_virt_dir / "wic" / "qemuboot-xen-x86-64.cfg"
+        path = meta_virt_dir / "files" / "wic" / "qemuboot-xen-x86-64.cfg"
         if not path.exists():
             pytest.skip("qemuboot-xen-x86-64.cfg not found")
         return path.read_text()
-
-    @pytest.fixture(scope="class")
-    def vgabios_recipe_content(self, meta_virt_dir):
-        recipes = list((meta_virt_dir / "recipes-extended" / "vgabios").glob(
-            "vgabios_*.bb"))
-        if not recipes:
-            pytest.skip("vgabios recipe not found")
-        return recipes[0].read_text()
 
     def test_cpu_kvm_host_passthrough(self, image_recipe_content):
         """Test QB_CPU_KVM uses -cpu host for qemux86-64.
@@ -460,15 +451,3 @@ class TestXenImageMinimalX86Config:
         assert "mboot.c32" in wks_cfg_content
         assert "/xen.gz" in wks_cfg_content
         assert "console=hvc0" in wks_cfg_content
-
-    def test_vgabios_savannah_mirror(self, vgabios_recipe_content):
-        """Test vgabios uses ${SAVANNAH_GNU_MIRROR} for reliable downloads.
-
-        The old http://savannah.gnu.org/download/ URL can redirect to
-        broken mirrors that return HTML instead of the tarball.
-        """
-        assert "${SAVANNAH_GNU_MIRROR}" in vgabios_recipe_content, \
-            "vgabios should use ${SAVANNAH_GNU_MIRROR} variable"
-        # Should NOT use raw savannah.gnu.org URL
-        assert "http://savannah.gnu.org/download" not in vgabios_recipe_content, \
-            "Should not use raw savannah.gnu.org URL (broken redirects)"

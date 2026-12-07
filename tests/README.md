@@ -612,7 +612,6 @@ cat /tmp/pytest-output.log
 | `container_profile` | Boot tests parametrized by `--container-profiles` |
 | `k3s` / `multinode` | k3s tests / the two-VM k3s cluster tests |
 | `incus` / `lxc` | incus and LXC runtime tests |
-| `secure` | Secure registry tests |
 
 ### Filtering by Marker
 

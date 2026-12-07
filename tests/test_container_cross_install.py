@@ -331,11 +331,13 @@ class TestVdkrRecipes:
         installers = list(sdk_deploy.glob("vcontainer-standalone*.sh"))
         assert len(installers) > 0, f"No SDK installer found in {sdk_deploy}"
 
+    @pytest.mark.slow
     def test_vdkr_initramfs_create(self, build_dir):
         """Test vdkr-initramfs-create builds via multiconfig."""
         result = run_bitbake(build_dir, "mc:vruntime-x86-64:vdkr-initramfs-create")
         assert result.returncode == 0, f"Build failed: {result.stderr}"
 
+    @pytest.mark.slow
     def test_vpdmn_initramfs_create(self, build_dir):
         """Test vpdmn-initramfs-create builds via multiconfig."""
         result = run_bitbake(build_dir, "mc:vruntime-x86-64:vpdmn-initramfs-create")

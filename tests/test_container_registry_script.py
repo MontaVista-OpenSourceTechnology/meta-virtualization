@@ -49,8 +49,9 @@ def registry_script(request):
     Looks in order:
     1. --registry-script command line option
     2. CONTAINER_REGISTRY_SCRIPT environment variable
-    3. $TOPDIR/container-registry/container-registry.sh
-    4. Common locations based on cwd
+    3. <--build-dir>/container-registry/container-registry.sh
+    4. $TOPDIR/container-registry/container-registry.sh
+    5. Common locations based on cwd
     """
     # Check command line option
     script_path = request.config.getoption("--registry-script", default=None)
@@ -58,6 +59,11 @@ def registry_script(request):
     if script_path is None:
         # Check environment variable
         script_path = os.environ.get("CONTAINER_REGISTRY_SCRIPT")
+
+    if script_path is None:
+        build_dir = request.config.getoption("--build-dir", default=None)
+        if build_dir:
+            script_path = os.path.join(build_dir, "container-registry", "container-registry.sh")
 
     if script_path is None:
         # Try TOPDIR-based path

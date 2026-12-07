@@ -252,9 +252,9 @@ class TestMultiLayerOCIBuild:
     """Test building multi-layer OCI images."""
 
     @pytest.mark.slow
-    def test_multilayer_recipe_builds(self, build_dir):
+    def test_multilayer_recipe_builds(self, build_dir, machine):
         """Test that app-container-multilayer recipe builds successfully."""
-        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600)
+        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600, machine=machine)
 
         if result.returncode != 0:
             if "Nothing PROVIDES" in result.stderr:
@@ -262,10 +262,10 @@ class TestMultiLayerOCIBuild:
             pytest.fail(f"Build failed:\nstdout: {result.stdout}\nstderr: {result.stderr}")
 
     @pytest.mark.slow
-    def test_multilayer_produces_correct_layers(self, build_dir, deploy_dir):
+    def test_multilayer_produces_correct_layers(self, build_dir, deploy_dir, machine):
         """Test that multi-layer build produces 4 layers."""
         # Ensure the recipe is built
-        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600)
+        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600, machine=machine)
         if result.returncode != 0:
             pytest.skip("Build failed, skipping layer count check")
 
@@ -303,7 +303,7 @@ class TestMultiLayerOCIBuild:
         )
 
     @pytest.mark.slow
-    def test_multilayer_preserves_setuid(self, build_dir, deploy_dir):
+    def test_multilayer_preserves_setuid(self, build_dir, deploy_dir, machine):
         """setuid/setgid bits must survive into the OCI layers.
 
         umoci repack reads the real bundle filesystem to build each layer,
@@ -314,7 +314,7 @@ class TestMultiLayerOCIBuild:
         set'. The 'suid' layer installs shadow (e.g. /usr/bin/passwd, 4755);
         this asserts at least one setuid/setgid file survives, owned by root.
         """
-        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600)
+        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600, machine=machine)
         if result.returncode != 0:
             pytest.skip("Build failed, skipping setuid check")
 
@@ -343,10 +343,10 @@ class TestLayerCaching:
     """Test OCI layer caching functionality."""
 
     @pytest.mark.slow
-    def test_cache_directory_created(self, build_dir, layer_cache_dir):
+    def test_cache_directory_created(self, build_dir, layer_cache_dir, machine):
         """Test that the layer cache directory is created after build."""
         # Run the build
-        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600)
+        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600, machine=machine)
         if result.returncode != 0:
             pytest.skip("Build failed, skipping cache test")
 
@@ -354,10 +354,10 @@ class TestLayerCaching:
         assert layer_cache_dir.exists(), f"Cache directory not created: {layer_cache_dir}"
 
     @pytest.mark.slow
-    def test_cache_entries_exist(self, build_dir, layer_cache_dir):
+    def test_cache_entries_exist(self, build_dir, layer_cache_dir, machine):
         """Test that cache entries are created for each layer."""
         # Run the build
-        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600)
+        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600, machine=machine)
         if result.returncode != 0:
             pytest.skip("Build failed, skipping cache test")
 
@@ -380,10 +380,10 @@ class TestLayerCaching:
         assert has_app, f"No cache entry for 'app' layer. Found: {entry_names}"
 
     @pytest.mark.slow
-    def test_cache_marker_file(self, build_dir, layer_cache_dir):
+    def test_cache_marker_file(self, build_dir, layer_cache_dir, machine):
         """Test that cache entries have marker files."""
         # Run the build
-        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600)
+        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600, machine=machine)
         if result.returncode != 0:
             pytest.skip("Build failed, skipping cache test")
 
@@ -406,7 +406,7 @@ class TestLayerCaching:
     def test_cache_hit_on_rebuild(self, build_dir, machine):
         """Test that cache hits occur on rebuild."""
         # First build - should have cache misses
-        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600)
+        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600, machine=machine)
         if result.returncode != 0:
             pytest.skip("First build failed")
 
@@ -422,7 +422,7 @@ class TestLayerCaching:
             stamp.unlink()
 
         # Second build - should have cache hits
-        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600)
+        result = run_bitbake(build_dir, "app-container-multilayer", timeout=3600, machine=machine)
         if result.returncode != 0:
             pytest.fail(f"Second build failed:\n{result.stderr}")
 
@@ -442,28 +442,28 @@ class TestSingleLayerBackwardCompat:
     """Test that single-layer mode (default) still works."""
 
     @pytest.mark.slow
-    def test_single_layer_recipe_builds(self, build_dir, meta_virt_dir):
+    def test_single_layer_recipe_builds(self, build_dir, meta_virt_dir, machine):
         """Test that a single-layer OCI recipe still builds."""
         # Check if app-container (single-layer) recipe exists
         recipe = meta_virt_dir / "recipes-demo" / "images" / "app-container.bb"
         if not recipe.exists():
             pytest.skip("app-container recipe not found")
 
-        result = run_bitbake(build_dir, "app-container", timeout=3600)
+        result = run_bitbake(build_dir, "app-container", timeout=3600, machine=machine)
         if result.returncode != 0:
             if "Nothing PROVIDES" in result.stderr:
                 pytest.skip("app-container recipe not available")
             pytest.fail(f"Build failed: {result.stderr}")
 
     @pytest.mark.slow
-    def test_single_layer_produces_one_layer(self, build_dir, deploy_dir, meta_virt_dir):
+    def test_single_layer_produces_one_layer(self, build_dir, deploy_dir, meta_virt_dir, machine):
         """Test that single-layer build produces 1 layer."""
         # Check if recipe exists
         recipe = meta_virt_dir / "recipes-demo" / "images" / "app-container.bb"
         if not recipe.exists():
             pytest.skip("app-container recipe not found")
 
-        result = run_bitbake(build_dir, "app-container", timeout=3600)
+        result = run_bitbake(build_dir, "app-container", timeout=3600, machine=machine)
         if result.returncode != 0:
             pytest.skip("Build failed")
 
@@ -501,32 +501,32 @@ class TestTwoLayerBaseImage:
         assert "container-base" in content, "Recipe should use container-base as base"
 
     @pytest.mark.slow
-    def test_layered_recipe_builds(self, build_dir):
+    def test_layered_recipe_builds(self, build_dir, machine):
         """Test that app-container-layered recipe builds successfully."""
         # First ensure the base image is built
-        result = run_bitbake(build_dir, "container-base", timeout=3600)
+        result = run_bitbake(build_dir, "container-base", timeout=3600, machine=machine)
         if result.returncode != 0:
             if "Nothing PROVIDES" in result.stderr:
                 pytest.skip("container-base recipe not available")
             pytest.fail(f"Base image build failed: {result.stderr}")
 
         # Now build the layered image
-        result = run_bitbake(build_dir, "app-container-layered", timeout=3600)
+        result = run_bitbake(build_dir, "app-container-layered", timeout=3600, machine=machine)
         if result.returncode != 0:
             if "Nothing PROVIDES" in result.stderr:
                 pytest.skip("app-container-layered recipe not available")
             pytest.fail(f"Build failed:\nstdout: {result.stdout}\nstderr: {result.stderr}")
 
     @pytest.mark.slow
-    def test_layered_produces_two_layers(self, build_dir, deploy_dir):
+    def test_layered_produces_two_layers(self, build_dir, deploy_dir, machine):
         """Test that two-layer build produces 2 layers (base + app)."""
         # Ensure the base is built first
-        result = run_bitbake(build_dir, "container-base", timeout=3600)
+        result = run_bitbake(build_dir, "container-base", timeout=3600, machine=machine)
         if result.returncode != 0:
             pytest.skip("Base image build failed")
 
         # Build the layered image
-        result = run_bitbake(build_dir, "app-container-layered", timeout=3600)
+        result = run_bitbake(build_dir, "app-container-layered", timeout=3600, machine=machine)
         if result.returncode != 0:
             pytest.skip("Build failed, skipping layer count check")
 
@@ -545,9 +545,9 @@ class TestTwoLayerBaseImage:
         assert layer_count == 2, f"Expected 2 layers (base + app), got {layer_count}"
 
     @pytest.mark.slow
-    def test_base_image_produces_one_layer(self, build_dir, deploy_dir):
+    def test_base_image_produces_one_layer(self, build_dir, deploy_dir, machine):
         """Test that container-base (the base image) produces 1 layer."""
-        result = run_bitbake(build_dir, "container-base", timeout=3600)
+        result = run_bitbake(build_dir, "container-base", timeout=3600, machine=machine)
         if result.returncode != 0:
             pytest.skip("Build failed")
 

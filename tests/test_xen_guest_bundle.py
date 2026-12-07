@@ -479,14 +479,24 @@ BUNDLED_GUESTS = ["alpine", "xen-guest-image-minimal"]
 # Shell prompt on the Dom0 serial console, e.g. "root@qemux86-64:~# "
 DOM0_PROMPT = r'root@[^:\s]+:[^#\s]*# '
 
+# Image each machine boots Xen from. qemux86-64 starts Xen from the wic
+# image's syslinux config; qemuarm64 loads Xen and the dom0 kernel
+# directly and mounts the ext4 rootfs.
+XEN_ROOTFS_TYPE = {
+    "qemux86-64": "wic",
+    "qemuarm64": "ext4",
+}
+
 
 class XenBundleRunner:
     """Boot xen-image-minimal from the build directory with runqemu."""
 
-    def __init__(self, poky_dir, build_dir, machine, use_kvm, timeout):
+    def __init__(self, poky_dir, build_dir, machine, rootfs, use_kvm,
+                 timeout):
         self.poky_dir = poky_dir
         self.build_dir = build_dir
         self.machine = machine
+        self.rootfs = rootfs
         self.use_kvm = use_kvm
         self.timeout = timeout
         self.child = None
@@ -494,8 +504,8 @@ class XenBundleRunner:
 
     def start(self):
         kvm = " kvm" if self.use_kvm else ""
-        runqemu = (f"runqemu {self.machine} xen-image-minimal wic nographic "
-                   f"slirp{kvm} qemuparams=\"-m 4096\"")
+        runqemu = (f"runqemu {self.machine} {self.rootfs} "
+                   f"nographic slirp{kvm} qemuparams=\"-m 4096\"")
         cmd = (f"cd {self.poky_dir} && "
                f"source oe-init-build-env {self.build_dir} >/dev/null && "
                f"{runqemu}")
@@ -568,6 +578,9 @@ def xen_bundle_session(request, poky_dir):
     if not (build_dir / "conf" / "local.conf").exists():
         pytest.skip(f"No configured build directory at {build_dir}")
     machine = request.config.getoption("--machine")
+    fstype = XEN_ROOTFS_TYPE.get(machine)
+    if fstype is None:
+        pytest.skip(f"No Xen boot image type known for {machine}")
 
     conf = tempfile.NamedTemporaryFile(
         mode="w", suffix=".conf", prefix="pytest-xen-bundle-",
@@ -587,11 +600,26 @@ def xen_bundle_session(request, poky_dir):
         pytest.fail("xen-image-minimal build failed:\n"
                     + result.stdout[-3000:] + result.stderr[-2000:])
 
+    # Boot the image this build deployed, by path.
+    result = subprocess.run(
+        f"cd {poky_dir} && source oe-init-build-env {build_dir} "
+        f">/dev/null && MACHINE={machine} bitbake-getvar -r "
+        f"xen-image-minimal --value DEPLOY_DIR_IMAGE",
+        shell=True, executable="/bin/bash", timeout=600,
+        capture_output=True, text=True)
+    if result.returncode != 0:
+        pytest.fail("Could not read DEPLOY_DIR_IMAGE:\n" + result.stderr)
+    deploy_dir = Path(result.stdout.strip().splitlines()[-1])
+    rootfs = deploy_dir / f"xen-image-minimal-{machine}.rootfs.{fstype}"
+    if not rootfs.exists():
+        pytest.fail(f"The build did not deploy {rootfs}")
+
     use_kvm = (machine == "qemux86-64"
                and not request.config.getoption("--no-kvm")
                and os.access("/dev/kvm", os.W_OK))
     timeout = max(request.config.getoption("--boot-timeout"), 300)
-    runner = XenBundleRunner(poky_dir, build_dir, machine, use_kvm, timeout)
+    runner = XenBundleRunner(poky_dir, build_dir, machine, rootfs, use_kvm,
+                             timeout)
     try:
         runner.start()
     except Exception as e:

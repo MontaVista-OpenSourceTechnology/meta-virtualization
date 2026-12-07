@@ -360,14 +360,18 @@ class TestMulticonfig:
     @pytest.mark.slow
     def test_multiconfig_build(self, build_dir):
         """Test multiconfig image build."""
-        # Check if multiconfig is enabled
-        local_conf = build_dir / "conf" / "local.conf"
-        if local_conf.exists():
-            content = local_conf.read_text()
-            if "BBMULTICONFIG" not in content:
-                pytest.skip("BBMULTICONFIG not configured")
-        else:
-            pytest.skip("local.conf not found")
+        # BBMULTICONFIG usually comes from the meta-virt-host fragment, not
+        # local.conf text, so check the parsed value
+        poky_dir = build_dir.parent
+        result = subprocess.run(
+            f"bash -c 'cd {poky_dir} && source oe-init-build-env {build_dir} "
+            f">/dev/null 2>&1 && bitbake-getvar --value BBMULTICONFIG'",
+            shell=True, capture_output=True, text=True, timeout=600,
+        )
+        if result.returncode != 0:
+            pytest.fail(f"bitbake-getvar BBMULTICONFIG failed: {result.stderr}")
+        if "vruntime-aarch64" not in result.stdout.split():
+            pytest.skip("vruntime-aarch64 not in BBMULTICONFIG")
 
         # Try to build multiconfig target
         result = run_bitbake(

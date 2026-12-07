@@ -1,20 +1,72 @@
-# Tests for vdkr, vpdmn, container-cross-install and Xen runtime
+# meta-virtualization tests
 
 Pytest-based test suite for:
-- **vdkr**: Docker CLI for cross-architecture emulation
-- **vpdmn**: Podman CLI for cross-architecture emulation
-- **container-cross-install**: Yocto container bundling system
-- **xen-runtime**: Xen hypervisor boot and runtime verification
+- **vdkr / vpdmn**: Docker and Podman CLIs for cross-architecture emulation,
+  their memres daemon, registry use and OCI runtime bundles
+- **container-cross-install**: bundling containers into Yocto images
+- **OCI image builds**: multi-layer and multi-architecture images, the
+  vcontainer distro and its multiconfigs
+- **Container registry**: the generated registry script and secure registry
+- **Runtime images**: k3s, incus, LXC, libvirt/KVM and containerd images,
+  built and booted in QEMU
+- **Xen**: guest bundling in xen-image-minimal and the vxn dom0
 
 ## Requirements
 
 ```bash
-pip install pytest pytest-timeout pexpect
+pip install -r tests/requirements.txt
 ```
 
 - `pytest` - Test framework
 - `pytest-timeout` - Test timeout handling
 - `pexpect` - Required for boot tests (QEMU console interaction)
+
+Boot tests use KVM unless `--no-kvm` is given, so `/dev/kvm` must be writable
+(usually by being in the `kvm` group). Without it, most boot tests fail when
+runqemu cannot open KVM; `--no-kvm` runs them under TCG, much more slowly.
+The vxn dom0 tests need KVM and skip without it.
+
+Tests that build run bitbake in the build directory given with `--build-dir`
+(default `$POKY_DIR/build`), passing their settings with `bitbake -R`. They
+expect local.conf to enable the meta-virtualization host configuration, for
+example `OE_FRAGMENTS += "meta-virtualization/meta-virt-host"`; each suite adds
+its own container profile or distro feature. Don't run another bitbake in the
+same build directory while they run.
+
+## Running the whole suite
+
+Run from `tests/`, with the SDK built as described below:
+
+```bash
+# POKY_DIR: the directory holding oe-init-build-env; BUILDDIR: set by it
+cd meta-virtualization/tests
+COMMON="--poky-dir=$POKY_DIR --build-dir=$BUILDDIR --vdkr-dir=/tmp/vcontainer"
+
+# 1. Everything, x86_64 guests, docker and podman images
+pytest $COMMON --container-profiles=docker,podman
+
+# 2. aarch64 guests
+pytest test_vdkr.py test_vpdmn.py test_oci_bundle.py \
+    test_vcontainer_daemon_lifecycle.py $COMMON --arch=aarch64
+
+# 3. Registry, against a running registry (see "Registry Tests")
+pytest test_vdkr_registry.py test_container_registry_script.py $COMMON \
+    --registry-url=10.0.2.2:5000/yocto
+
+# 4. Secure registry: generate a secure script, then repeat step 3
+
+# 5. Xen guest bundling on arm
+pytest test_xen_guest_bundle.py -m slow $COMMON --machine=qemuarm64
+```
+
+Use the `--opt=value` form for path options, as above. When a command names
+no test file or directory (step 1), pytest treats the value in
+`--poky-dir /path` as a path to collect, does not load `conftest.py`, and
+fails with "unrecognized arguments: --poky-dir".
+
+A run that reports success can still have skipped whole files, for example
+when the SDK, `/dev/kvm`, the registry script or a registry URL is missing.
+Check the skip count and the skip reasons (`-rs`), not just the exit status.
 
 ---
 
@@ -206,24 +258,16 @@ The SDK must include `vrnc` and `vcrn`, so rebuild it with
 
 ### Prerequisites
 
-container-cross-install tests require a fully configured Yocto build environment:
+container-cross-install tests need a configured build directory with
+meta-virtualization and meta-oe, and the meta-virtualization host
+configuration in local.conf (it sets up the vruntime multiconfigs):
 
-```bash
-# 1. Set up your Yocto build environment
-cd /opt/bruce/poky
-source oe-init-build-env
-
-# 2. Ensure required layers are present:
-#    - meta-virtualization
-#    - meta-oe (openembedded-core)
-
-# 3. Enable multiconfig in conf/local.conf:
-BBMULTICONFIG = "vruntime-aarch64 vruntime-x86-64"
-
-# 4. (Optional) Build vdkr/vpdmn blobs via multiconfig if testing container bundling:
-#    These are built automatically via mcdepends when building images that
-#    inherit container-cross-install or container-bundle.
 ```
+OE_FRAGMENTS += "meta-virtualization/meta-virt-host"
+```
+
+The vdkr/vpdmn guests that do the bundling are built through mcdepends by
+any image that bundles containers.
 
 ### What the Tests Check
 
@@ -232,157 +276,54 @@ BBMULTICONFIG = "vruntime-aarch64 vruntime-x86-64"
 | `TestContainerCrossClass` | bbclass file syntax | None (file check only) |
 | `TestOCIImageBuild` | OCI image generation | `bitbake container-app-base` (if available) |
 | `TestBundledContainers` | End-to-end bundling | Full image build with `BUNDLED_CONTAINERS` |
+| `TestRemoteContainerBundle` | Fetching a container from a registry at build time | `remote-container-bundle` (network) |
 | `TestVdkrRecipes` | vdkr recipe builds | `bitbake vcontainer-tarball` |
 | `TestMulticonfig` | Multiconfig setup | `BBMULTICONFIG` configured |
-| `TestBundledContainersBoot` | **Boot image and verify containers** | Full image with Docker/Podman |
+| `TestBundledContainersBoot` | **Boot image and verify containers** | Built by the test, per profile |
 | `TestCustomServiceFileSupport` | CONTAINER_SERVICE_FILE varflag support | None (file check only) |
 | `TestCustomServiceFileBoot` | Custom service files installed correctly | Full image with autostart containers |
 
-### Boot Tests (TestBundledContainersBoot)
+### Boot Tests (TestBundledContainersBoot, TestCustomServiceFileBoot)
 
-Boot tests actually start the built image in QEMU and verify bundled containers are visible and runnable. This is the ultimate verification that container-cross-install worked correctly.
+The boot tests build container-image-host once for each profile in
+`--container-profiles` (default `docker,podman`), passing
+`CONTAINER_PROFILE` with `bitbake -R`, then boot it with runqemu and check
+the bundled containers. local.conf does not need a profile.
 
-#### Build Prerequisites
+The containers themselves come from your configuration. Bundle at least one
+container for each profile tested, for example:
 
-Before running boot tests, you need a built image with bundled containers:
+```
+IMAGE_INSTALL:append:pn-container-image-host = " example-container-bundle"
+```
+
+or `BUNDLED_CONTAINERS`. For each profile, the tests check that:
+
+1. **The image boots** to a login prompt
+2. **The engine is installed** - `docker` or `podman` is on the PATH
+3. **The containers are visible** - every container found in the image's
+   storage (`/var/lib/docker/image/overlay2/repositories.json` or
+   `/var/lib/containers/storage/vfs-images/images.json`) is listed by
+   `docker images` / `podman images`
+4. **A container runs** - the first bundled container runs `/bin/echo`
+
+If no container for the profile is found in the image, the container checks
+fail rather than skip.
 
 ```bash
-cd /opt/bruce/poky
-source oe-init-build-env
+cd meta-virtualization/tests
 
-# Option 1: Package-based bundling (recommended)
-# Ensure example-container-bundle is in IMAGE_INSTALL (already configured in local.conf):
-#   IMAGE_INSTALL:append:pn-container-image-host = " example-container-bundle"
+# Both profiles (builds and boots twice)
+pytest test_container_cross_install.py::TestBundledContainersBoot -v \
+    --build-dir=$BUILDDIR
 
-# Build the image (includes container bundling via vrunner/QEMU)
-bitbake container-image-host
+# One profile
+pytest test_container_cross_install.py::TestBundledContainersBoot -v \
+    --build-dir=$BUILDDIR --container-profiles=podman
 
-# Option 2: Legacy BUNDLED_CONTAINERS variable
-# Add to local.conf:
-#   BUNDLED_CONTAINERS = "container-base-latest-oci:podman"
-# Then rebuild:
-#   bitbake container-image-host -C rootfs
-```
-
-#### Additional Requirements
-
-```bash
-pip install pexpect
-```
-
-#### What Boot Tests Verify
-
-1. **System boots** - Image boots successfully and reaches login prompt
-2. **Docker images visible** - If Docker containers bundled, `docker images` shows them
-3. **Podman images visible** - If Podman containers bundled, `podman images` shows them
-4. **Docker run works** - Can actually run a bundled Docker container
-5. **Podman run works** - Can actually run a bundled Podman container
-
-#### Running Boot Tests
-
-```bash
-cd /opt/bruce/poky/meta-virtualization
-
-# Run boot tests (requires built image with bundled containers)
-pytest tests/test_container_cross_install.py::TestBundledContainersBoot -v
-
-# Run with custom image
-pytest tests/test_container_cross_install.py::TestBundledContainersBoot -v \
-    --image container-image-host
-
-# Disable KVM (slower, but works in VMs)
-pytest tests/test_container_cross_install.py::TestBundledContainersBoot -v --no-kvm
-
-# Longer boot timeout (default: 120s)
-pytest tests/test_container_cross_install.py::TestBundledContainersBoot -v --boot-timeout 180
-```
-
-#### Boot Test Options
-
-| Option | Default | Description |
-|--------|---------|-------------|
-| `--image NAME` | container-image-host | Image name to boot |
-| `--image-fstype TYPE` | ext4 | Filesystem type (ext4, wic, etc.) |
-| `--boot-timeout SECS` | 120 | Timeout for boot to complete |
-| `--no-kvm` | (KVM enabled) | Disable KVM acceleration |
-
-#### Container Detection
-
-Boot tests automatically detect bundled containers using two methods:
-
-1. **Direct detection (preferred)**: Reads container storage in the rootfs
-   - Docker: `/var/lib/docker/image/overlay2/repositories.json`
-   - Podman: `/var/lib/containers/storage/vfs-images/images.json`
-
-2. **Legacy fallback**: Parses `BUNDLED_CONTAINERS` variable from `local.conf`
-
-#### Test Skipping Behavior
-
-Tests skip when no containers are detected:
-
-- **No Docker containers** → Docker tests skip:
-  `"No Docker containers in bundle packages or BUNDLED_CONTAINERS"`
-
-- **No Podman containers** → Podman tests skip:
-  `"No Podman containers in bundle packages or BUNDLED_CONTAINERS"`
-
-- **No containers at all** → All container tests skip:
-  `"No container bundles found (no containers in rootfs storage and no BUNDLED_CONTAINERS in local.conf)"`
-
-- **Bundle package installed but no containers** → Skip with rebuild hint:
-  `"Bundle packages installed but no containers detected in storage (image may need rebuild)"`
-
-### Freshness Checking
-
-Boot tests can detect when your rootfs is stale (older than source files) and warn or fail:
-
-```bash
-# Warn if rootfs older than OCI containers or bbclass (default: just warns)
-pytest tests/test_container_cross_install.py::TestBundledContainersBoot -v
-
-# Fail if rootfs is stale (CI mode)
-pytest tests/test_container_cross_install.py::TestBundledContainersBoot -v --fail-stale
-
-# Adjust max age before warning (default: 24 hours)
-pytest tests/test_container_cross_install.py::TestBundledContainersBoot -v --max-age 48
-```
-
-#### Freshness Check Options
-
-| Option | Default | Description |
-|--------|---------|-------------|
-| `--fail-stale` | false | Fail (not just warn) if rootfs is stale |
-| `--max-age HOURS` | 24 | Max rootfs age in hours before warning |
-
-#### What Gets Checked
-
-The freshness check compares the rootfs mtime against:
-1. **OCI container directories** - Any container in `BUNDLED_CONTAINERS`
-2. **container-cross-install.bbclass** - The class that bundles containers
-
-If any source is newer than the rootfs, you'll see:
-
-```
-WARNING: Rootfs may be stale!
-  Rootfs: 2025-12-27 10:30:00
-  Newer sources found:
-    - container-app-base-latest-oci: 2025-12-28 14:22:33
-  Consider rebuilding: bitbake container-image-host -C rootfs
-```
-
-#### Fresh Test Workflow
-
-To ensure you're testing the latest functionality:
-
-```bash
-# 1. Rebuild containers (if changed)
-bitbake container-base container-app-base
-
-# 2. Rebuild image rootfs
-bitbake container-image-host -C rootfs
-
-# 3. Run boot tests with stale check
-pytest tests/test_container_cross_install.py::TestBundledContainersBoot -v --fail-stale
+# Without KVM (slower, but works in VMs)
+pytest test_container_cross_install.py::TestBundledContainersBoot -v \
+    --build-dir=$BUILDDIR --no-kvm
 ```
 
 ### Running container-cross-install Tests
@@ -414,8 +355,7 @@ pytest tests/test_container_cross_install.py::TestContainerCrossClass -v
 | `--image-fstype TYPE` | Filesystem type (default: ext4) |
 | `--boot-timeout SECS` | Boot timeout in seconds (default: 120) |
 | `--no-kvm` | Disable KVM acceleration for boot tests |
-| `--fail-stale` | Fail if rootfs is older than source files |
-| `--max-age HOURS` | Max rootfs age before warning (default: 24) |
+| `--container-profiles LIST` | Profiles the boot tests build and boot (default: docker,podman) |
 
 ---
 
@@ -543,9 +483,7 @@ pytest test_vdkr_registry.py test_container_registry_script.py -v \
 `10.0.2.2` is the build host as seen from the vdkr QEMU guest, and `yocto`
 is the default `CONTAINER_REGISTRY_NAMESPACE`.
 
-Use the `--opt=value` form for path options. With `--build-dir PATH`, pytest
-can pick `/` as its rootdir before it loads `conftest.py`, and then fails
-with "unrecognized arguments".
+Use the `--opt=value` form for path options (see "Running the whole suite").
 
 ### Secure registry
 
@@ -583,6 +521,65 @@ to go back to an insecure registry.
 
 ---
 
+## Runtime Image Tests
+
+Each of these files builds an image in the build directory with its own
+settings (passed with `bitbake -R`), boots it with runqemu and checks the
+runtime inside. They also contain recipe checks that need no build; run
+those alone with `-m "not slow and not boot"`.
+
+| File | Image and settings | What it checks |
+|------|--------------------|----------------|
+| `test_k3s_runtime.py` | container-image-host, `CONTAINER_PROFILE = "k3s-host"` | k3s server, node ready, pod deployment; a two-VM cluster (agent join, scheduling) |
+| `test_incus_runtime.py` | container-image-host, `CONTAINER_PROFILE = "incus"` | incusd running, `incus admin init --minimal`, launch/exec/stop/delete |
+| `test_lxc_runtime.py` | container-image-host, `CONTAINER_PROFILE = "lxc"` | LXC tools installed, the download template, create/start/attach/stop/destroy |
+| `test_libvirt.py` | kvm-image-minimal, `kvm` distro feature | libvirt recipe, hooks and service files; libvirtd and virtlockd running |
+| `test_containerd_runtime.py` | container-image-host, `CONTAINER_PROFILE = "containerd"` | containerd, nerdctl, cri-tools and cri-o recipes; nerdctl pull and run |
+
+```bash
+cd meta-virtualization/tests
+
+# k3s, single node only
+pytest test_k3s_runtime.py -v -k "not multinode" --build-dir=$BUILDDIR
+
+# Recipe checks only, no build
+pytest test_libvirt.py test_containerd_runtime.py -v \\
+    -m "not slow and not boot" --build-dir=$BUILDDIR
+```
+
+The k3s multi-node tests start two QEMU guests directly (not through
+runqemu) on a shared QEMU socket network, so they need no root, tap or
+bridge setup. `--k3s-timeout` (default 300s) bounds the wait for k3s to
+become ready. The incus and LXC container launches pull images from the
+network.
+
+---
+
+## OCI Image and vcontainer Tests
+
+| File | What it checks | Needs |
+|------|----------------|-------|
+| `test_multiarch_oci.py` | OCI image index detection, platform selection, `oci-multiarch.bbclass`, multi-arch import and registry push | Nothing for most tests; some read the vcontainer scripts |
+| `test_multilayer_oci.py` | `OCI_LAYER_MODE = "multi"`, layer types, layer caching, base image layering | Builds container images (slow tests) |
+| `test_vcontainer_distro.py` | vcontainer/vruntime distros, container multiconfigs, multi-arch build output | Build output tests need `bitbake container-base-multiarch` |
+| `test_vcontainer_auth_config.py` | the `--config` registry auth file plumbing and its validator | Nothing; runs in seconds |
+| `test_daemon_send.py` | each memres command gets its own answer and exit code | `--vdkr-dir` |
+| `test_vcontainer_daemon_lifecycle.py` | memres start/stop/restart, state disk integrity across restarts | `--vdkr-dir`; `--oci-image` or skopeo for an alpine image |
+
+```bash
+cd meta-virtualization/tests
+
+# Static checks only
+pytest test_multiarch_oci.py test_vcontainer_distro.py \\
+    test_vcontainer_auth_config.py -v -m "not slow"
+
+# memres daemon tests
+pytest test_daemon_send.py test_vcontainer_daemon_lifecycle.py -v \\
+    --vdkr-dir=/tmp/vcontainer
+```
+
+---
+
 ## Capturing Test Output
 
 Test output is automatically captured to files for debugging:
@@ -611,7 +608,11 @@ cat /tmp/pytest-output.log
 | `slow` | Tests that take a long time (building recipes, images) |
 | `memres` | Tests requiring vdkr memory resident mode |
 | `network` | Tests requiring network access (docker pull, etc.) |
-| `boot` | Tests that boot a QEMU image (requires built image) |
+| `boot` | Tests that boot a QEMU image |
+| `container_profile` | Boot tests parametrized by `--container-profiles` |
+| `k3s` / `multinode` | k3s tests / the two-VM k3s cluster tests |
+| `incus` / `lxc` | incus and LXC runtime tests |
+| `secure` | Secure registry tests |
 
 ### Filtering by Marker
 
@@ -703,6 +704,21 @@ tests/
 │   ├── TestXenVxnStandalone         # vxn run (network)
 │   ├── TestXenContainerd            # containerd + vctr (network)
 │   └── ...                          # vxn lifecycle, memres, cache, engines
+├── test_xen_guest_bundle.py         # Xen guest bundling in xen-image-minimal
+├── test_oci_bundle.py               # OCI runtime bundles, vrnc / vcrn
+├── test_vdkr_registry.py            # vdkr against a registry
+├── test_container_registry_script.py # container-registry.sh, secure registry
+├── test_k3s_runtime.py              # k3s single node and two-VM cluster
+├── test_incus_runtime.py            # incus system containers
+├── test_lxc_runtime.py              # LXC lifecycle and download template
+├── test_libvirt.py                  # libvirt recipe and kvm-image-minimal
+├── test_containerd_runtime.py       # containerd, nerdctl, cri-o recipes and boot
+├── test_vcontainer_distro.py        # vcontainer distro and container multiconfigs
+├── test_vcontainer_auth_config.py   # registry auth config plumbing
+├── test_daemon_send.py              # memres command answers
+├── test_vcontainer_daemon_lifecycle.py # memres lifecycle, state disk integrity
+├── build-vcontainer-sdk.sh          # Builds the test SDK in its own build dir
+├── requirements.txt                 # Python requirements
 └── README.md                        # This file
 ```
 
@@ -710,44 +726,11 @@ tests/
 
 ## Quick Reference
 
-### Full Multi-Architecture Regression Test (recommended)
+### Full regression run
 
-This builds everything needed for comprehensive testing of both x86_64 and aarch64:
-
-```bash
-# Build all components (blobs, SDK, images, containers for both architectures)
-cd /opt/bruce/poky && source oe-init-build-env && \
-bitbake mc:vruntime-aarch64:vdkr-initramfs-create && \
-bitbake mc:vruntime-x86-64:vdkr-initramfs-create && \
-bitbake mc:vruntime-aarch64:vpdmn-initramfs-create && \
-bitbake mc:vruntime-x86-64:vpdmn-initramfs-create && \
-MACHINE=qemux86-64 bitbake vcontainer-tarball && \
-MACHINE=qemux86-64 bitbake container-image-host && \
-MACHINE=qemuarm64 bitbake container-image-host && \
-MACHINE=qemux86-64 bitbake container-app-base && \
-MACHINE=qemuarm64 bitbake container-app-base
-```
-
-Then extract the SDK and run the full test suite:
-
-```bash
-# Extract SDK and run all tests
-/opt/bruce/poky/build/tmp/deploy/sdk/vcontainer-standalone.sh -d /tmp/vcontainer -y && \
-cd /opt/bruce/poky/meta-virtualization && \
-pytest tests/ -v --vdkr-dir /tmp/vcontainer --poky-dir /opt/bruce/poky
-```
-
-To test a specific architecture:
-
-```bash
-# Test x86_64
-pytest tests/ -v --vdkr-dir /tmp/vcontainer --poky-dir /opt/bruce/poky --arch x86_64
-
-# Test aarch64
-pytest tests/ -v --vdkr-dir /tmp/vcontainer --poky-dir /opt/bruce/poky --arch aarch64
-```
-
----
+Build the SDK with `tests/build-vcontainer-sdk.sh`, then follow "Running the
+whole suite" above. The tests build the images they boot; there is nothing
+else to build first.
 
 ### Full vdkr + vpdmn test run (single architecture)
 
@@ -813,19 +796,13 @@ pytest tests/test_container_cross_install.py::TestContainerCrossClass -v
 ### Boot test (verify bundled containers)
 
 ```bash
-# 1. Ensure image is built with BUNDLED_CONTAINERS in local.conf:
-#    BUNDLED_CONTAINERS = "container-base-latest-oci:docker container-app-base-latest-oci:docker"
+# Bundle a container for each profile in local.conf, for example:
+#   IMAGE_INSTALL:append:pn-container-image-host = " example-container-bundle"
 
-# 2. Build the image
-cd /opt/bruce/poky && source oe-init-build-env
-bitbake container-image-host
-
-# 3. Run boot tests
-cd /opt/bruce/poky/meta-virtualization
-pytest tests/test_container_cross_install.py::TestBundledContainersBoot -v
-
-# 4. Run with freshness check (CI mode)
-pytest tests/test_container_cross_install.py::TestBundledContainersBoot -v --fail-stale
+# The test builds container-image-host for each profile and boots it
+cd meta-virtualization/tests
+pytest test_container_cross_install.py::TestBundledContainersBoot -v \
+    --build-dir=$BUILDDIR --container-profiles=docker,podman
 ```
 
 ---

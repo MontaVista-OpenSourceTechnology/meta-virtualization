@@ -501,6 +501,88 @@ guest bundling test, is a failure, not a skip.
 
 ---
 
+## Registry Tests
+
+Two files test the local registry that meta-virtualization generates for a
+build directory:
+
+- `test_container_registry_script.py` runs `container-registry.sh` (start,
+  stop, push, import, query, delete, gc, the auth modes and the TLS setup)
+  and checks the registry recipes and classes.
+- `test_vdkr_registry.py` runs vdkr against a registry: `vconfig registry`,
+  `--registry` pulls and the image subcommands.
+
+### Preparing the registry
+
+The script is generated into the build directory. Generate it, start the
+registry and put an alpine image in it, which the vdkr tests pull:
+
+```bash
+source oe-init-build-env
+bitbake container-registry-index -c generate_registry_script
+$BUILDDIR/container-registry/container-registry.sh start
+$BUILDDIR/container-registry/container-registry.sh import docker.io/library/alpine:latest
+```
+
+The tests find the script in `<build-dir>/container-registry/`. Use
+`--registry-script=PATH` (or `CONTAINER_REGISTRY_SCRIPT`) for a script
+somewhere else. Without either, the script tests skip.
+
+The script tests stop and restart the registry on port 5000, and leave it
+stopped. Don't run them against a registry something else depends on.
+
+### Running the tests
+
+```bash
+cd meta-virtualization/tests
+pytest test_vdkr_registry.py test_container_registry_script.py -v \
+    --build-dir=$BUILDDIR --vdkr-dir=$HOME/vcontainer-sdk \
+    --registry-url=10.0.2.2:5000/yocto
+```
+
+`10.0.2.2` is the build host as seen from the vdkr QEMU guest, and `yocto`
+is the default `CONTAINER_REGISTRY_NAMESPACE`.
+
+Use the `--opt=value` form for path options. With `--build-dir PATH`, pytest
+can pick `/` as its rootdir before it loads `conftest.py`, and then fails
+with "unrecognized arguments".
+
+### Secure registry
+
+`TestSecureRegistry` and `TestSecureRegistryWithAuth` start their own TLS
+registries on port 5001, with their own storage, and run in any setup.
+`TestSecureRegistryTLSOnly` tests the registry on port 5000, so it only runs
+when the script was generated with `CONTAINER_REGISTRY_SECURE = "1"`;
+against an insecure registry it skips. All of them need `openssl` and
+`htpasswd` on the host.
+
+To generate a secure script without changing local.conf, pass the setting
+with `bitbake -R`. If your configuration includes the insecure registry
+fragment, clear `CONTAINER_REGISTRY_INSECURE` too: the two cannot both be
+"1".
+
+```bash
+printf 'CONTAINER_REGISTRY_SECURE = "1"\nCONTAINER_REGISTRY_INSECURE = "0"\n' \
+    > /tmp/registry-secure.conf
+$BUILDDIR/container-registry/container-registry.sh stop
+bitbake -R /tmp/registry-secure.conf container-registry-index -c generate_registry_script
+```
+
+Then run the tests as above. Afterwards, regenerate the script without `-R`
+to go back to an insecure registry.
+
+### Skip Behavior
+
+- **Script not found** → every script test skips: `"Registry script not
+  found"`. A run can then pass with most of the file skipped, so check the
+  skip count, not just the exit status.
+- **No `--registry-url`** → the vdkr `--registry` pull tests skip
+- **Insecure registry on port 5000** → `TestSecureRegistryTLSOnly` skips
+- **No network** → the vdkr pull tests skip, but the script's docker.io
+  import tests fail; use `--skip-registry-network` to skip them
+
+---
+
 ## Capturing Test Output
 
 Test output is automatically captured to files for debugging:
@@ -556,6 +638,8 @@ pytest tests/ -m "not slow and not network"
 | `POKY_DIR` | Path to poky directory |
 | `BUILD_DIR` | Path to build directory |
 | `MACHINE` | Target machine for Yocto builds |
+| `TEST_REGISTRY_URL` | Default for `--registry-url` |
+| `CONTAINER_REGISTRY_SCRIPT` | Default for `--registry-script` |
 
 ---
 

@@ -125,7 +125,7 @@ QB_FSINFO ?= "wic:kernel-in-fs"
 QB_SERIAL_OPT = "-serial mon:stdio"
 # qemux86-64 machine does not include 'wic' in IMAGE_FSTYPES, which is needed
 # to boot this image, so add it here:
-IMAGE_FSTYPES:qemux86-64 += "wic"
+IMAGE_FSTYPES:append:qemux86-64 = " wic"
 do_image_wic[depends] += "xen:do_deploy"
 do_image_wic[depends] += "${@'ovmf:do_deploy grub-efi:do_deploy' if d.getVar('XEN_BOOT_MODE') == 'efi' else ''}"
 # Networking: the qemuboot.bbclass default virtio network device works ok

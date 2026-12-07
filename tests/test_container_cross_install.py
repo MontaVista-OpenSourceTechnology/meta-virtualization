@@ -529,14 +529,15 @@ def _get_container_profiles(request):
     return [p.strip() for p in request.config.getoption("--container-profiles").split(",")]
 
 
-@pytest.fixture(scope="class", params=["docker", "podman"])
+@pytest.fixture(scope="module", params=["docker", "podman"])
 def profiled_session(request, poky_dir, build_dir, machine):
     """
     Fixture that builds container-image-host with a specific CONTAINER_PROFILE,
     boots it, and provides a session for testing.
 
     Parametrized over profiles from --container-profiles (default: docker,podman).
-    Each profile gets a full build → boot → test cycle.
+    Module scope: each profile is built and booted once, and every boot class
+    runs against that session before the next profile.
     """
     profile = request.param
     profiles = _get_container_profiles(request)
@@ -571,7 +572,7 @@ def profiled_session(request, poky_dir, build_dir, machine):
         session.stop()
 
 
-@pytest.fixture(scope="class")
+@pytest.fixture(scope="module")
 def profiled_containers(profiled_session, build_dir, machine):
     """Detect containers in the booted image for the active profile."""
     image = "container-image-host"

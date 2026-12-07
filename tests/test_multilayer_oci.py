@@ -82,10 +82,15 @@ def layer_cache_dir(build_dir, machine):
     return build_dir / "oci-layer-cache" / machine
 
 
-def run_bitbake(build_dir, recipe, task=None, extra_args=None, timeout=1800):
-    """Run a bitbake command within the Yocto environment."""
+def run_bitbake(build_dir, recipe, task=None, extra_args=None, timeout=1800, machine=None):
+    """Run a bitbake command within the Yocto environment.
+
+    machine sets MACHINE for this build; otherwise local.conf decides.
+    """
     # Build the bitbake command
     bb_cmd = "bitbake"
+    if machine:
+        bb_cmd = f"MACHINE={machine} {bb_cmd}"
     if task:
         bb_cmd += f" -c {task}"
     bb_cmd += f" {recipe}"

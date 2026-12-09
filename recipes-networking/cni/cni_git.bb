@@ -43,6 +43,8 @@ CNI_VERSION = "v1.3.1"
 # with its own dependencies, so we need to discover both.
 # Primary discovery is for the CNI main repo:
 GO_MOD_DISCOVERY_BUILD_TARGET = "./..."
+# License scan: what do_compile builds from the cni module (the plugins are vendored)
+GO_MOD_DISCOVERY_LICENSE_TARGETS = "./libcni ./cnitool"
 GO_MOD_DISCOVERY_GIT_REPO = "https://github.com/containernetworking/cni.git"
 GO_MOD_DISCOVERY_GIT_REF = "${SRCREV_cni}"
 

@@ -43,6 +43,7 @@ ROOTLESS_PKG = "github.com/rootless-containers/rootlesskit"
 
 # go-mod-discovery configuration
 GO_MOD_DISCOVERY_BUILD_TARGET = "./cmd/..."
+GO_MOD_DISCOVERY_LICENSE_TARGETS = "./cmd/rootlesskit ./cmd/rootlessctl ./cmd/rootlesskit-docker-proxy"
 GO_MOD_DISCOVERY_GIT_REPO = "https://github.com/rootless-containers/rootlesskit.git"
 GO_MOD_DISCOVERY_GIT_REF = "${SRCREV_rootless}"
 

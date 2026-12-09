@@ -41,6 +41,7 @@ COMPOSE_PKG = "github.com/docker/compose/v2"
 
 # go-mod-discovery configuration
 GO_MOD_DISCOVERY_BUILD_TARGET = "./cmd"
+GO_MOD_DISCOVERY_LICENSE_TARGETS = "./cmd"
 GO_MOD_DISCOVERY_GIT_REPO = "https://github.com/docker/compose.git"
 GO_MOD_DISCOVERY_GIT_REF = "${SRCREV_compose}"
 

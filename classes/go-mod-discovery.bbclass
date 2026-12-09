@@ -52,6 +52,17 @@
 #                                 Default: "${TAGS}" (uses recipe's TAGS variable if set)
 #                                 Example: "netcgo osusergo static_build"
 #
+#   GO_MOD_DISCOVERY_PREPARE    - Shell function to run before the discovery
+#                                 go build, for sources that need generated
+#                                 code first (mconfig, go generate, ...).
+#                                 Runs only in the discovery task, with its
+#                                 environment (online GOPROXY, discovery
+#                                 GOMODCACHE) and in GO_MOD_DISCOVERY_SRCDIR.
+#                                 When set, discovery also runs after
+#                                 do_patch. Never part of a normal build.
+#                                 Default: "" (none)
+#                                 Example: "myapp_configure"
+#
 #   GO_MOD_DISCOVERY_LDFLAGS    - Linker flags for go build
 #                                 Default: "-w -s"
 #                                 Example: "-X main.version=${PV} -w -s"
@@ -129,6 +140,7 @@
 
 # Required variable (must be set by recipe)
 GO_MOD_DISCOVERY_BUILD_TARGET ?= ""
+GO_MOD_DISCOVERY_PREPARE ?= ""
 
 # Optional variables with sensible defaults for standard Go recipe layout
 GO_MOD_DISCOVERY_SRCDIR ?= "${S}/src/import"
@@ -248,6 +260,12 @@ Hint: Set GO_MOD_DISCOVERY_SRCDIR to the directory containing go.mod"
         git -C "${GO_MOD_DISCOVERY_SRCDIR}" checkout go.sum
     fi
 
+    if [ -n "${GO_MOD_DISCOVERY_PREPARE}" ]; then
+        echo "Running GO_MOD_DISCOVERY_PREPARE: ${GO_MOD_DISCOVERY_PREPARE}"
+        ${GO_MOD_DISCOVERY_PREPARE}
+        cd "${GO_MOD_DISCOVERY_SRCDIR}"
+    fi
+
     # Use native go binary
     GO_NATIVE="${STAGING_DIR_NATIVE}${bindir_native}/go"
 
@@ -329,7 +347,17 @@ do_discover_modules[network] = "1"
 do_discover_modules[nostamp] = "1"
 do_discover_modules[vardeps] += "GO_MOD_DISCOVERY_DIR GO_MOD_DISCOVERY_SRCDIR \
     GO_MOD_DISCOVERY_BUILD_TARGET GO_MOD_DISCOVERY_BUILD_TAGS \
-    GO_MOD_DISCOVERY_LDFLAGS GO_MOD_DISCOVERY_GOPATH GO_MOD_DISCOVERY_OUTPUT"
+    GO_MOD_DISCOVERY_LDFLAGS GO_MOD_DISCOVERY_GOPATH GO_MOD_DISCOVERY_OUTPUT \
+    GO_MOD_DISCOVERY_PREPARE ${GO_MOD_DISCOVERY_PREPARE}"
+
+# A prepare function generates code from the patched source (a recipe's
+# configure step usually depends on its patches), so discovery waits for
+# do_patch when one is set
+python () {
+    if d.getVar('GO_MOD_DISCOVERY_PREPARE'):
+        bb.build.addtask('do_discover_modules', None, 'do_patch', d)
+        bb.build.addtask('do_discover_and_generate', None, 'do_patch', d)
+}
 
 # =============================================================================
 # TASK 2: do_extract_modules - Extract metadata from cache

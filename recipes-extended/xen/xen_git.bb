@@ -1,4 +1,4 @@
-SRCREV = "adbbbd47a1fad8e3bc1ab65c555f11d831fd6681"
+SRCREV = "13bb384d4a1ebd8cc5463f3ef0aec3ff384d0e1f"
 
 XEN_REL ?= "4.23-dev"
 XEN_BRANCH ?= "master"

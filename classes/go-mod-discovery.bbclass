@@ -95,8 +95,15 @@
 #                                      when do_compile builds multiple
 #                                      binaries with a wider import graph
 #                                      than the discovery's single
-#                                      BUILD_TARGET. Falls back to the
-#                                      GOMODCACHE walk when unset.
+#                                      BUILD_TARGET. When unset, the scan
+#                                      falls back to the GOMODCACHE walk or
+#                                      `go list -m all`, which can list
+#                                      modules the build never unpacks
+#                                      (test deps, older discovery runs),
+#                                      and do_populate_lic then fails.
+#                                      Recipes that want license tracking
+#                                      should set it to the targets
+#                                      do_compile builds.
 #                                    Default: "" (scan enabled)
 #
 # WORKFLOW EXAMPLES:
@@ -454,6 +461,9 @@ Or run 'bitbake ${PN} -c show_upgrade_commands' to see manual options."
         for target in ${GO_MOD_DISCOVERY_LICENSE_TARGETS}; do
             LICENSE_FLAGS="${LICENSE_FLAGS} --build-target ${target}"
         done
+        if [ -z "${GO_MOD_DISCOVERY_LICENSE_TARGETS}" ]; then
+            bbnote "GO_MOD_DISCOVERY_LICENSE_TARGETS is not set; the license scan may list modules the build does not unpack"
+        fi
         # Known license texts and variant hashes from other layers, as
         # OE-core's license finder uses them. BBPATH is colon-separated,
         # e.g. "/poky/meta-poky:/poky/meta:/poky/meta-virtualization"

@@ -222,7 +222,8 @@ Hint: Set GO_MOD_DISCOVERY_SRCDIR to the directory containing go.mod"
     unset GODEBUG
 
     # Build tags from recipe configuration
-    TAGS="${GO_MOD_DISCOVERY_BUILD_TAGS}"
+    # A shell variable named TAGS would collide with the bitbake TAGS variable
+    discovery_tags="${GO_MOD_DISCOVERY_BUILD_TAGS}"
 
     cd "${GO_MOD_DISCOVERY_SRCDIR}"
 
@@ -233,7 +234,7 @@ Hint: Set GO_MOD_DISCOVERY_SRCDIR to the directory containing go.mod"
     echo "GOPROXY:       ${GOPROXY}"
     echo "Source dir:    ${GO_MOD_DISCOVERY_SRCDIR}"
     echo "Build target:  ${GO_MOD_DISCOVERY_BUILD_TARGET}"
-    echo "Build tags:    ${TAGS:-<none>}"
+    echo "Build tags:    ${discovery_tags:-<none>}"
     echo "LDFLAGS:       ${GO_MOD_DISCOVERY_LDFLAGS}"
     echo ""
 
@@ -254,8 +255,8 @@ Hint: Set GO_MOD_DISCOVERY_SRCDIR to the directory containing go.mod"
     echo "Running: go build (to discover all modules)..."
 
     BUILD_CMD="${GO_NATIVE} build -v -trimpath"
-    if [ -n "${TAGS}" ]; then
-        BUILD_CMD="${BUILD_CMD} -tags \"${TAGS}\""
+    if [ -n "$discovery_tags" ]; then
+        BUILD_CMD="${BUILD_CMD} -tags \"$discovery_tags\""
     fi
     BUILD_CMD="${BUILD_CMD} -ldflags \"${GO_MOD_DISCOVERY_LDFLAGS}\""
 

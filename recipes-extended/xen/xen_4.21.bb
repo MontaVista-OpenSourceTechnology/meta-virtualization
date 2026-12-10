@@ -4,7 +4,7 @@ XEN_REL ?= "4.21.3"
 XEN_BRANCH ?= "stable-4.21"
 
 SRC_URI = " \
-    git://xenbits.xen.org/xen.git;branch=${XEN_BRANCH} \
+    git://xenbits.xen.org/git-http/xen.git;branch=${XEN_BRANCH};protocol=https \
     file://0001-menuconfig-mconf-cfg-Allow-specification-of-ncurses-location.patch \
     file://0001-libxl_nocpuid-fix-build-error.patch \
     file://0001-efi-boot-warn-instead-of-fatal-exit-for-unverified-kernel.patch \

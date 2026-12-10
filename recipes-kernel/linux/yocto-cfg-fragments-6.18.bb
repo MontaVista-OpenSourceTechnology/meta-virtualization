@@ -17,7 +17,7 @@ PV = "v${LINUX_VERSION}+git${SRCREV}"
 
 SRCREV = "b8749a29aeeda8c68874c58fbc0f2df39d8c9e98"
 SRC_URI = "\
-        git://git.yoctoproject.org/yocto-kernel-cache;branch=yocto-${LINUX_VERSION} \
+        git://git.yoctoproject.org/yocto-kernel-cache;branch=yocto-${LINUX_VERSION};protocol=https \
         "
 
 do_install() {

@@ -5,7 +5,7 @@ XEN_REL ?= "4.23-dev"
 XEN_BRANCH ?= "master"
 
 SRC_URI = " \
-    git://xenbits.xen.org/xen.git;branch=${XEN_BRANCH} \
+    git://xenbits.xen.org/git-http/xen.git;branch=${XEN_BRANCH};protocol=https \
     file://0001-python-pygrub-pass-DISTUTILS-xen-4.20.patch \
     "
 

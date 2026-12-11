@@ -6,12 +6,12 @@ DESCRIPTION = "Cockpit-machines provides a user interface to manage virtual mach
 BUGTRACKER = "github.com/cockpit-project/cockpit-machines/issues"
 
 LICENSE = "LGPL-2.1-only"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=4fbd65380cdd255951079008b364516c"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=4bf661c1e3793e55c8d1051bc5e0ae21"
 
 DEPENDS += "cockpit"
 
 SRC_URI = "https://github.com/cockpit-project/cockpit-machines/releases/download/${PV}/cockpit-machines-${PV}.tar.xz"
-SRC_URI[sha256sum] = "a99a198061e43ec0ab83ecaa95dcb492a77dcb0a459323f0546a5a08eeb3cfeb"
+SRC_URI[sha256sum] = "635c576fd357552de21b61fcfc35bfa1b8d935ca68aa4dc5c7c11ef5e02343b1"
 
 S = "${UNPACKDIR}/${PN}"
 

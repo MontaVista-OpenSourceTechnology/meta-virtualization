@@ -133,7 +133,7 @@ Kernel modes (per-guest via `XEN_GUEST_KERNEL` varflag):
   - `"path"`: Custom kernel from UNPACKDIR or DEPLOY_DIR_IMAGE
   - `"none"`: HVM guest, no kernel (omits kernel= from config)
 
-Alpine example (`alpine-xen-guest-bundle_3.23.bb`):
+Alpine example (`alpine-xen-guest-bundle_3.25.bb`):
 
   inherit xen-guest-bundle
 

@@ -1,4 +1,4 @@
-# alpine-xen-guest-bundle_3.23.bb
+# alpine-xen-guest-bundle_3.25.bb
 # ===========================================================================
 # Alpine Linux minirootfs as a Xen guest via the import system
 # ===========================================================================
@@ -25,13 +25,13 @@ inherit xen-guest-bundle
 
 S = "${UNPACKDIR}"
 
-ALPINE_VERSION = "3.23.3"
+ALPINE_VERSION = "3.25.0"
 ALPINE_ARCH = "aarch64"
 ALPINE_ARCH:x86-64 = "x86_64"
 
-SRC_URI = "https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/${ALPINE_ARCH}/alpine-minirootfs-${ALPINE_VERSION}-${ALPINE_ARCH}.tar.gz;subdir=alpine-rootfs;name=${ALPINE_ARCH}"
-SRC_URI[aarch64.sha256sum] = "f219bb9d65febed9046951b19f2b893b331315740af32c47e39b38fcca4be543"
-SRC_URI[x86_64.sha256sum] = "42d0e6d8de5521e7bf92e075e032b5690c1d948fa9775efa32a51a38b25460fb"
+SRC_URI = "https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/${ALPINE_ARCH}/alpine-minirootfs-${ALPINE_VERSION}-${ALPINE_ARCH}.tar.gz;subdir=alpine-rootfs;name=${ALPINE_ARCH}"
+SRC_URI[aarch64.sha256sum] = "d5b86450b26f7c28fd3a9384615e5b7054d1fb16addcabd8444478598dfb7672"
+SRC_URI[x86_64.sha256sum] = "2ca566adec81d9e0002c2a50366c3a139236bfc9b5763165fd02809613bab568"
 
 # Guest definition: name is "alpine", autostart, external (no Yocto image dep)
 XEN_GUEST_BUNDLES = "alpine:autostart:external"

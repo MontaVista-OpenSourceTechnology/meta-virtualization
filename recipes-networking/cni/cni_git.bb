@@ -9,7 +9,7 @@ Because of this focus, CNI has a wide range of support and the specification \
 is simple to implement. \
 "
 
-SRCREV_cni = "3ee5ddf6d892e4ee4205634c436a3c7e45629eb2"
+SRCREV_cni = "42e11794c073c4a7f3db324a33d266bdd0344e58"
 SRCREV_plugins = "257ef09a103e8b8fe91a0fefe8680c01f84b520b"
 SRCREV_flannel_plugin = "2f9a62235c0c73f15b84534a361e0ae887af4f97"
 SRCREV_FORMAT = "cni_plugins"

@@ -9,7 +9,7 @@ SECTION = "devel/python"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=2ee41112a44fe7014dce33e26468ba93"
 
-SRC_URI[sha256sum] = "86da93d3d5b46a58b03fa51b598ffa4aeaff485a3000affacf78491c105e44f0"
+SRC_URI[sha256sum] = "9f0b1f57a34c8d134fd2ad8913c143c9e9ba472cbe32259ae0a19b0fe67b003e"
 
 inherit pypi setuptools3
 

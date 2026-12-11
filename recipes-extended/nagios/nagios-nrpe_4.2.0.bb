@@ -13,14 +13,13 @@ SRCNAME = "nrpe"
 SRC_URI = "https://github.com/NagiosEnterprises/nrpe/releases/download/${SRCNAME}-${PV}/${SRCNAME}-${PV}.tar.gz \
            file://check_nrpe.cfg \
            file://nagios-nrpe.service \
-           file://0001-nrpe-ssl.h-guard-ssl_verify_callback_common-declarat.patch \
 "
 
-SRC_URI[md5sum] = "92c61b315fd7c51d3cb52b848a9a5821"
-SRC_URI[sha256sum] = "5a86dfde6b9732681abcd6ea618984f69781c294b8862a45dfc18afaca99a27a"
-SRC_URI[sha1sum] = "b8842c6f6d555deb5ec0359fd49dfcc7952085d6"
-SRC_URI[sha384sum] = "81c83ae3713d0baeef5636d7adae47c27c14eeae757e3962c579ac1486856998bc17a6e1a87aff9b290817fbb474ee09"
-SRC_URI[sha512sum] = "dc81e2104b7604e6c67a0dc73a3e6449f7e089390a807be7281492b5ab61e13347ed264292e0642798cee4bafc5978d423184e81bbe753343aaa68daea091f7e"
+SRC_URI[md5sum] = "d3ae4932fab11915bf8b1dbf4fa33b74"
+SRC_URI[sha256sum] = "0d1eac6845d360b200b037f2b8c0199f1acbe3bea36ad72236ad619e5447e555"
+SRC_URI[sha1sum] = "366e260bbd0b78b9f082985ca78df81d55c75561"
+SRC_URI[sha384sum] = "7241b11fd41cea2f2cc70a63d58c04839aa0c4e4cecab4f0829b5c96cd6bc393fa5b99b249b381011173c2dc9f927b79"
+SRC_URI[sha512sum] = "1ebeae3ef9b55652d9f4ad5077e9544adad1f39cb7637d70b7bbe8a57fb6b18985dc8ec53558d363ea3a5e6ded10fb63aba828d87db120362b818675c31136ad"
 
 S = "${UNPACKDIR}/${SRCNAME}-${PV}"
 
@@ -55,12 +54,9 @@ PACKAGECONFIG[ssl] = "${EXTRA_OECONF_SSL},--disable-ssl,openssl-native openssl,"
 PACKAGECONFIG[cmdargs] = "--enable-command-args,--disable-command-args,,"
 PACKAGECONFIG[bashcomp] = "--enable-bash-command-substitution,--disable-bash-command-substitution,,"
 
-# SSL enabled by default: v4.1.3 references `use_ssl` outside HAVE_SSL guards
-# in check_nrpe.c and nrpe.c, but the symbol is only defined in nrpe-ssl.c
+# SSL enabled by default: check_nrpe.c and nrpe.c reference `use_ssl`
+# outside HAVE_SSL guards, but the symbol is only defined in nrpe-ssl.c
 # which configure adds to $(SSL_OBJS) only when --enable-ssl is passed.
-# Disabling SSL would also expose the unguarded X509_STORE_CTX declaration
-# in include/nrpe-ssl.h (handled by 0001-nrpe-ssl.h-guard-* in case the
-# user opts out).
 PACKAGECONFIG ??= "cmdargs bashcomp ssl"
 
 do_configure() {

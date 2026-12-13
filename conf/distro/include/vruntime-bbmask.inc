@@ -120,7 +120,6 @@ BBMASK += "meta-virtualization/recipes-kernel/lopper/"
 # Individual go libraries not needed by vruntime builds
 BBMASK += "meta-virtualization/recipes-devtools/go/go-connections"
 BBMASK += "meta-virtualization/recipes-devtools/go/go-capability"
-BBMASK += "meta-virtualization/recipes-devtools/go/compose-file"
 BBMASK += "meta-virtualization/recipes-devtools/go/go-cli"
 BBMASK += "meta-virtualization/recipes-devtools/go/go-context"
 BBMASK += "meta-virtualization/recipes-devtools/go/go-logrus"

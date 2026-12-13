@@ -16,7 +16,7 @@ DEPENDS = " \
     gettext-native \
 "
 
-SRCREV = "ba03f446cba1ba3d739f079a0a58e81457cc5bc1"
+SRCREV = "b0a7d0bc95b0182c5ac707acdef8381398b96e00"
 SRC_URI = " \
     git://github.com/containers/podman.git;branch=main;protocol=https;destsuffix=${GO_SRCURI_DESTSUFFIX} \
     ${@bb.utils.contains('PACKAGECONFIG', 'rootless', 'file://50-podman-rootless.conf', '', d)} \

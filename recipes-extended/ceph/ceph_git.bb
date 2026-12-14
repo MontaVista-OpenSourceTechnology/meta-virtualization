@@ -292,7 +292,7 @@ PACKAGES += " \
 INSANE_SKIP:${PN}-python += "ldflags buildpaths"
 INSANE_SKIP:${PN} += "dev-so"
 INSANE_SKIP:${PN}-dbg += "buildpaths"
-CCACHE_DISABLE = "1"
+CCACHE_DISABLE = True
 
 CVE_PRODUCT = "ceph ceph_storage ceph_storage_mon ceph_storage_osd"
 

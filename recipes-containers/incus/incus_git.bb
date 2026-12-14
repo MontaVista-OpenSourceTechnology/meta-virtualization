@@ -57,7 +57,7 @@ require go-mod-licenses.inc
 inherit go goarch pkgconfig systemd go-mod-discovery
 
 INHIBIT_PACKAGE_STRIP = "1"
-INHIBIT_SYSROOT_STRIP = "1"
+INHIBIT_SYSROOT_STRIP = True
 INSANE_SKIP:${PN} += "already-stripped"
 
 # Disable CGO during discovery (uses pure-Go incus-migrate target)

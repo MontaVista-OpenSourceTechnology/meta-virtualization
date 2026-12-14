@@ -51,7 +51,7 @@ inherit go-mod-discovery
 
 COMPATIBLE_HOST = "^(?!mips).*"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 PACKAGECONFIG ?= "docker-plugin"
 PACKAGECONFIG[docker-plugin] = ",,,docker"

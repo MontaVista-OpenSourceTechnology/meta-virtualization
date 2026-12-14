@@ -44,8 +44,8 @@ deltask do_install
 deltask do_populate_lic
 deltask do_populate_sysroot
 
-do_container_registry_index[nostamp] = "1"
-do_container_registry_index[network] = "1"
+do_container_registry_index[nostamp] = True
+do_container_registry_index[network] = True
 do_container_registry_index[depends] += "skopeo-native:do_populate_sysroot"
 
 python do_container_registry_index() {

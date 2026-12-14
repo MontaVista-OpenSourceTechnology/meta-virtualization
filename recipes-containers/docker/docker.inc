@@ -54,7 +54,7 @@ inherit pkgconfig
 REQUIRED_DISTRO_FEATURES ?= "seccomp ipv6"
 inherit features_check
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 # Export for possible use in Makefiles, default value comes from go.bbclass
 export GO_LINKSHARED

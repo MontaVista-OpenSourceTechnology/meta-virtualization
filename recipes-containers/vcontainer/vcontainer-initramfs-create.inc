@@ -41,8 +41,8 @@ VCONTAINER_FORCE_BUILD ?= ""
 python () {
     if d.getVar('VCONTAINER_FORCE_BUILD') == '1':
         d.setVar('SSTATE_SKIP_CREATION', '1')
-        d.setVarFlag('do_compile', 'nostamp', '1')
-        d.setVarFlag('do_deploy', 'nostamp', '1')
+        d.setVarFlag('do_compile', 'nostamp', True)
+        d.setVarFlag('do_deploy', 'nostamp', True)
 
 }
 
@@ -155,13 +155,13 @@ do_compile() {
     fi
 }
 
-do_install[noexec] = "1"
-do_package[noexec] = "1"
-do_packagedata[noexec] = "1"
-do_package_write_rpm[noexec] = "1"
-do_package_write_ipk[noexec] = "1"
-do_package_write_deb[noexec] = "1"
-do_populate_sysroot[noexec] = "1"
+do_install[noexec] = True
+do_package[noexec] = True
+do_packagedata[noexec] = True
+do_package_write_rpm[noexec] = True
+do_package_write_ipk[noexec] = True
+do_package_write_deb[noexec] = True
+do_populate_sysroot[noexec] = True
 
 do_deploy() {
     # Deploy to ${VCONTAINER_RUNTIME}/<arch> subdirectory

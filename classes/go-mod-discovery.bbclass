@@ -343,8 +343,8 @@ Hint: Set GO_MOD_DISCOVERY_SRCDIR to the directory containing go.mod"
 # and are rarely needed for discovery (they typically fix runtime behavior, not dependencies)
 addtask discover_modules after do_unpack
 do_discover_modules[depends] = "${PN}:do_prepare_recipe_sysroot"
-do_discover_modules[network] = "1"
-do_discover_modules[nostamp] = "1"
+do_discover_modules[network] = True
+do_discover_modules[nostamp] = True
 do_discover_modules[vardeps] += "GO_MOD_DISCOVERY_DIR GO_MOD_DISCOVERY_SRCDIR \
     GO_MOD_DISCOVERY_BUILD_TARGET GO_MOD_DISCOVERY_BUILD_TAGS \
     GO_MOD_DISCOVERY_LDFLAGS GO_MOD_DISCOVERY_GOPATH GO_MOD_DISCOVERY_OUTPUT \
@@ -417,7 +417,7 @@ Run 'bitbake ${PN} -c discover_modules' first to populate the cache."
 }
 
 addtask extract_modules
-do_extract_modules[nostamp] = "1"
+do_extract_modules[nostamp] = True
 do_extract_modules[vardeps] += "GO_MOD_DISCOVERY_DIR GO_MOD_DISCOVERY_MODULES_JSON"
 
 # =============================================================================
@@ -535,12 +535,12 @@ Or run 'bitbake ${PN} -c show_upgrade_commands' to see manual options."
 }
 
 addtask generate_modules
-do_generate_modules[nostamp] = "1"
+do_generate_modules[nostamp] = True
 # The generator verifies every discovered commit by git-fetching from origin.
 # Without [network], bitbake's fetcher sandbox denies DNS and every verify
 # fails with "Could not resolve host" -- indistinguishable from a real
 # transport outage. Same rationale as do_discover_modules[network].
-do_generate_modules[network] = "1"
+do_generate_modules[network] = True
 do_generate_modules[vardeps] += "GO_MOD_DISCOVERY_MODULES_JSON GO_MOD_DISCOVERY_GIT_REPO \
     GO_MOD_DISCOVERY_GIT_REF GO_MOD_DISCOVERY_RECIPEDIR GO_MOD_DISCOVERY_SKIP_LICENSES"
 do_generate_modules[postfuncs] = "do_show_hybrid_recommendation"
@@ -637,8 +637,8 @@ python do_discover_and_generate_setdeps() {
 # Run after do_unpack but NOT after do_patch - patches often fail during uprevs
 addtask discover_and_generate after do_unpack
 do_discover_and_generate[depends] = "${PN}:do_prepare_recipe_sysroot"
-do_discover_and_generate[network] = "1"
-do_discover_and_generate[nostamp] = "1"
+do_discover_and_generate[network] = True
+do_discover_and_generate[nostamp] = True
 do_discover_and_generate[postfuncs] = "do_discover_modules do_extract_modules do_generate_modules do_show_hybrid_recommendation"
 
 # =============================================================================
@@ -655,7 +655,7 @@ do_clean_discovery() {
 }
 
 addtask clean_discovery
-do_clean_discovery[nostamp] = "1"
+do_clean_discovery[nostamp] = True
 do_clean_discovery[vardeps] += "GO_MOD_DISCOVERY_DIR"
 
 # =============================================================================
@@ -757,7 +757,7 @@ python do_show_upgrade_commands() {
 }
 
 addtask show_upgrade_commands
-do_show_upgrade_commands[nostamp] = "1"
+do_show_upgrade_commands[nostamp] = True
 do_show_upgrade_commands[vardeps] += "GO_MOD_DISCOVERY_GIT_REPO GO_MOD_DISCOVERY_GIT_REF \
     GO_MOD_DISCOVERY_RECIPEDIR GO_MOD_DISCOVERY_DIR GO_MOD_DISCOVERY_MODULES_JSON"
 
@@ -810,4 +810,4 @@ python do_update_license_hashes() {
 }
 
 addtask update_license_hashes
-do_update_license_hashes[nostamp] = "1"
+do_update_license_hashes[nostamp] = True

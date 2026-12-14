@@ -53,7 +53,7 @@ inherit go-mod-discovery
 
 BB_GIT_SHALLOW = "1"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 EXTRA_OEMAKE = " \
      PREFIX=${prefix} BINDIR=${bindir} LIBEXECDIR=${libexecdir} \

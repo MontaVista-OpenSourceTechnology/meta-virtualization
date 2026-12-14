@@ -42,8 +42,8 @@ VXN_RUNTIME ?= "vdkr"
 # Always rebuild - init script injection must not be sstate-cached
 # because the rootfs.img content comes from the deploy dir (untracked)
 SSTATE_SKIP_CREATION = "1"
-do_compile[nostamp] = "1"
-do_deploy[nostamp] = "1"
+do_compile[nostamp] = True
+do_deploy[nostamp] = True
 
 python () {
 
@@ -170,13 +170,13 @@ do_compile() {
 # This is a deploy-only recipe - no packages produced.
 # PACKAGES="" prevents the rootfs task from looking for package manifests.
 PACKAGES = ""
-do_install[noexec] = "1"
-do_package[noexec] = "1"
-do_packagedata[noexec] = "1"
-do_package_write_rpm[noexec] = "1"
-do_package_write_ipk[noexec] = "1"
-do_package_write_deb[noexec] = "1"
-do_populate_sysroot[noexec] = "1"
+do_install[noexec] = True
+do_package[noexec] = True
+do_packagedata[noexec] = True
+do_package_write_rpm[noexec] = True
+do_package_write_ipk[noexec] = True
+do_package_write_deb[noexec] = True
+do_populate_sysroot[noexec] = True
 
 do_deploy() {
     install -d ${DEPLOYDIR}/vxn/${BLOB_ARCH}

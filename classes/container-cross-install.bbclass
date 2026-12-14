@@ -261,8 +261,8 @@ VRUNNER_PATH = "${STAGING_BINDIR_NATIVE}/vrunner.sh"
 VDKR_BLOB_DIR = "${TOPDIR}/tmp-${VRUNTIME_MULTICONFIG}/deploy/images/${VRUNTIME_MACHINE}/vdkr"
 VPDMN_BLOB_DIR = "${TOPDIR}/tmp-${VRUNTIME_MULTICONFIG}/deploy/images/${VRUNTIME_MACHINE}/vpdmn"
 
-bundle_containers[network] = "1"
-do_testsdkext[nostamp] = "1"
+bundle_containers[network] = True
+do_testsdkext[nostamp] = True
 
 # Map TARGET_ARCH to QEMU architecture names
 def get_qemu_arch(d):

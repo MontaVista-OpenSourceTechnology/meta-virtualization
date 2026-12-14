@@ -40,7 +40,7 @@ inherit pkgconfig
 
 COMPATIBLE_HOST = "^(?!mips).*"
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 BUILD_TAGS ?= "exclude_graphdriver_btrfs exclude_graphdriver_devicemapper"
 

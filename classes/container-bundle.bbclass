@@ -370,8 +370,8 @@ B = "${WORKDIR}/build"
 
 # do_unpack must run so that file:// SRC_URI entries (custom service files
 # referenced by CONTAINER_SERVICE_FILE) are extracted into UNPACKDIR.
-do_patch[noexec] = "1"
-do_configure[noexec] = "1"
+do_patch[noexec] = True
+do_configure[noexec] = True
 
 python do_fetch_containers() {
     import subprocess

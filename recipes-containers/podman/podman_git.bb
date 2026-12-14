@@ -65,7 +65,7 @@ inherit go goarch
 inherit container-host
 inherit systemd pkgconfig
 
-do_configure[noexec] = "1"
+do_configure[noexec] = True
 
 EXTRA_OEMAKE = " \
      PREFIX=${prefix} BINDIR=${bindir} LIBEXECDIR=${libexecdir} \

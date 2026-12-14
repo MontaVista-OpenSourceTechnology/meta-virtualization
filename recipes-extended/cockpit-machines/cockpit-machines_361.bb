@@ -24,8 +24,8 @@ RDEPENDS:${PN} += "cockpit libvirt-dbus pciutils virt-manager-install"
 
 REQUIRED_DISTRO_FEATURES = "systemd pam"
 
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
+do_configure[noexec] = True
+do_compile[noexec] = True
 
 do_install() {
     install -d ${D}${datadir}/cockpit/machines

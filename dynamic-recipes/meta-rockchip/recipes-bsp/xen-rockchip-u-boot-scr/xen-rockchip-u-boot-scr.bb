@@ -30,7 +30,7 @@ XEN_ROCKCHIP_DOM0_ADDR ??= "0x0a000000"
 XEN_ROCKCHIP_DTUART ??= "serial2"
 XEN_ROCKCHIP_DOM0_MEM ??= "1024M"
 XEN_ROCKCHIP_XEN_EXTRA_ARGS ??= ""
-XEN_ROCKCHIP_XEN_BOOTARGS ??= "console=dtuart dtuart=${XEN_ROCKCHIP_DTUART} dom0_mem=${XEN_ROCKCHIP_DOM0_MEM} ${XEN_ROCKCHIP_XEN_EXTRA_ARGS}"
+XEN_ROCKCHIP_XEN_BOOTARGS ??= "console=dtuart dtuart=${XEN_ROCKCHIP_DTUART} dom0_mem=${XEN_ROCKCHIP_DOM0_MEM} ${@'hmp-unsafe=true' if d.getVar('XEN_ROCKCHIP_CPUPOOLS') else ''} ${XEN_ROCKCHIP_XEN_EXTRA_ARGS}"
 
 # Dom0 Linux command line. clk_ignore_unused stops Dom0 from gating the
 # console UART clocks: Xen owns that UART and hides its node from Dom0.
@@ -38,7 +38,7 @@ XEN_ROCKCHIP_DOM0_ROOT ??= "${@d.getVar('UBOOT_EXTLINUX_ROOT') or 'root=PARTLABE
 XEN_ROCKCHIP_DOM0_EXTRA_ARGS ??= ""
 XEN_ROCKCHIP_DOM0_BOOTARGS ??= "console=hvc0 earlycon=xenboot clk_ignore_unused ${XEN_ROCKCHIP_DOM0_ROOT} rootwait rw ${XEN_ROCKCHIP_DOM0_EXTRA_ARGS}"
 
-# Optional boot-time cpupools (Xen needs CONFIG_BOOT_TIME_CPUPOOLS=y), as a
+# Optional boot-time cpupools, as a
 # space-separated list of <name>:<scheduler>:<cpu node path>[,<cpu node path>...]
 # The pool holding the boot CPU becomes Pool-0, where Dom0 runs. Example for a
 # RK3399 with the A53s for Dom0 and the A72s for guests:

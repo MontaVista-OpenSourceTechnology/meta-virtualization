@@ -30,10 +30,10 @@ To leave it out, also set `RK_KERNEL_FITIMAGE = "False"` in local.conf.
 |---|---|---|
 | `XEN_ROCKCHIP_DOM0_MEM` | `1024M` | Xen `dom0_mem=` |
 | `XEN_ROCKCHIP_DTUART` | `serial2` | Xen console UART alias |
-| `XEN_ROCKCHIP_XEN_EXTRA_ARGS` | empty | more Xen options, such as `hmp-unsafe=true dom0_max_vcpus=4 dom0_vcpus_pin` |
+| `XEN_ROCKCHIP_XEN_EXTRA_ARGS` | empty | more Xen options, such as `dom0_max_vcpus=4 dom0_vcpus_pin` |
 | `XEN_ROCKCHIP_DOM0_ROOT` | `${UBOOT_EXTLINUX_ROOT}` | Dom0 `root=` |
 | `XEN_ROCKCHIP_DOM0_EXTRA_ARGS` | empty | more Dom0 kernel options |
-| `XEN_ROCKCHIP_CPUPOOLS` | empty | boot-time cpupools, see the recipe |
+| `XEN_ROCKCHIP_CPUPOOLS` | empty | boot-time cpupools, see the recipe; also adds `hmp-unsafe=true` and builds Xen with `CONFIG_BOOT_TIME_CPUPOOLS` and credit2 |
 
 ## Notes
 

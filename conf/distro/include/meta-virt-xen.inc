@@ -11,5 +11,14 @@ XEN_RPI4_64_CONFIG_PATH ??= \
 include ${@bb.utils.contains('MACHINE', 'raspberrypi4-64', \
     '${XEN_RPI4_64_CONFIG_PATH}', '', d)}
 
+# Xen on Rockchip arm64 support (needs meta-rockchip)
+XEN_ROCKCHIP_SOCS ??= "rk3399"
+XEN_ROCKCHIP_CONFIG_PATH ??= \
+    'dynamic-recipes/meta-rockchip/conf/distro/include/xen-rockchip.inc'
+include ${@'${XEN_ROCKCHIP_CONFIG_PATH}' \
+    if bb.utils.have_layer('meta-rockchip', d) \
+    and set((d.getVar('XEN_ROCKCHIP_SOCS') or '').split()) & \
+        set((d.getVar('MACHINEOVERRIDES') or '').split(':')) else ''}
+
 # Set serial for working qemuboot console
 SERIAL_CONSOLES:qemuarm64 ?= "115200;ttyAMA0"

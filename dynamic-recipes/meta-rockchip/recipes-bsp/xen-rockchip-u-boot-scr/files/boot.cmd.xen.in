@@ -1,0 +1,30 @@
+# U-Boot script: start Xen and Dom0 on a Rockchip arm64 board.
+# U-Boot standard boot finds it as /boot/boot.scr on the root partition and
+# sets devtype, devnum and distro_bootpart for that partition.
+
+setenv xen_addr  @@XEN_ADDR@@
+setenv dom0_addr @@DOM0_ADDR@@
+
+echo "== Xen boot: loading from ${devtype} ${devnum}:${distro_bootpart} =="
+
+load ${devtype} ${devnum}:${distro_bootpart} ${fdt_addr_r} /boot/@@XEN_DTB@@
+fdt addr ${fdt_addr_r}
+fdt resize 0x2000
+
+load ${devtype} ${devnum}:${distro_bootpart} ${xen_addr} /boot/xen
+load ${devtype} ${devnum}:${distro_bootpart} ${dom0_addr} /boot/Image
+setenv dom0_size 0x${filesize}
+
+fdt set /chosen '#address-cells' <1>
+fdt set /chosen '#size-cells' <1>
+fdt set /chosen xen,xen-bootargs "@@XEN_BOOTARGS@@"
+fdt set /chosen xen,dom0-bootargs "@@DOM0_BOOTARGS@@"
+fdt mknode /chosen dom0
+fdt set /chosen/dom0 compatible "xen,linux-zimage" "xen,multiboot-module" "multiboot,module"
+fdt set /chosen/dom0 reg <${dom0_addr} ${dom0_size}>
+
+# Boot-time cpupools (empty unless XEN_ROCKCHIP_CPUPOOLS is set)
+@@CPUPOOLS@@
+
+echo "== Booting Xen =="
+booti ${xen_addr} - ${fdt_addr_r}

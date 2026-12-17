@@ -10,6 +10,7 @@ SRC_URI = " \
     file://0001-efi-boot-warn-instead-of-fatal-exit-for-unverified-kernel.patch \
     file://0001-x86-hyperv-disable-hypercall-assisted-TLB-flush.patch \
     file://0001-x86-io_apic-don-t-panic-on-missing-legacy-timer-under.patch \
+    file://0001-xen-arm-Preserve-host-GIC-interrupt-cells-for-Dom0.patch \
     file://hyperv-guest.cfg \
     "
 

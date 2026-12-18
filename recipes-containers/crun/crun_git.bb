@@ -25,7 +25,7 @@ inherit autotools-brokensep pkgconfig features_check
 
 # crun ships a GNUmakefile that aborts if ./configure hasn't run yet,
 # which breaks autotools_preconfigure's "make clean" on rebuild.
-CLEANBROKEN = "1"
+CLEANBROKEN = True
 
 # if this is true, we'll symlink crun to runc for easier integration
 # with container stacks

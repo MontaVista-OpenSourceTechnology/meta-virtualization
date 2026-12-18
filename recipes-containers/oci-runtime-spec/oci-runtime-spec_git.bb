@@ -36,4 +36,4 @@ runtime_spec_file_sysroot_preprocess () {
 
 FILES:${PN} += "${prefix}/local/go/src/${PKG_NAME}/*"
 
-CLEANBROKEN = "1"
+CLEANBROKEN = True

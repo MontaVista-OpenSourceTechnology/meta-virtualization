@@ -33,7 +33,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda
 
 inherit deploy
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 DEPENDS = "squashfs-tools-native"
 
 # Default to vdkr (Docker) as the source runtime
@@ -41,7 +41,7 @@ VXN_RUNTIME ?= "vdkr"
 
 # Always rebuild - init script injection must not be sstate-cached
 # because the rootfs.img content comes from the deploy dir (untracked)
-SSTATE_SKIP_CREATION = "1"
+SSTATE_SKIP_CREATION = True
 do_compile[nostamp] = True
 do_deploy[nostamp] = True
 
@@ -60,7 +60,7 @@ python () {
         d.setVarFlag('do_compile', 'mcdepends', mcdeps)
 }
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 # Init scripts to inject into the rootfs squashfs
 FILESEXTRAPATHS:prepend := "${THISDIR}/../../recipes-containers/vcontainer/files:"

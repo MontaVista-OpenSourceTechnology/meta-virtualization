@@ -10,7 +10,7 @@ LIC_FILES_CHKSUM = "file://COPYING.MIT;md5=3da9cfbcb788c80a0384361b4de20420"
 
 do_configure[noexec] = True
 do_compile[noexec] = True
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 LINUX_VERSION ?= "7.2"
 PV = "v${LINUX_VERSION}+git${SRCREV}"

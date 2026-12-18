@@ -52,4 +52,4 @@ INSANE_SKIP = "arch"
 # xen-tools-xl is a runtime but not build time dependency
 INSANE_SKIP:${PN} = "build-deps"
 INHIBIT_PACKAGE_STRIP = "1"
-INHIBIT_PACKAGE_DEBUG_SPLIT = "1"
+INHIBIT_PACKAGE_DEBUG_SPLIT = True

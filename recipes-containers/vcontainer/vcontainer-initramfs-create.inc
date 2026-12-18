@@ -28,7 +28,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda
 inherit deploy
 
 # Not built by default - user must explicitly request via bitbake or vcontainer-native
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True
 
 # No extraction tools needed - we use pre-built images
 DEPENDS = ""
@@ -40,14 +40,14 @@ DEPENDS = ""
 VCONTAINER_FORCE_BUILD ?= ""
 python () {
     if d.getVar('VCONTAINER_FORCE_BUILD') == '1':
-        d.setVar('SSTATE_SKIP_CREATION', '1')
+        d.setVar('SSTATE_SKIP_CREATION', True)
         d.setVarFlag('do_compile', 'nostamp', True)
         d.setVarFlag('do_deploy', 'nostamp', True)
 
 }
 
 # Only populate native sysroot, skip target sysroot to avoid libgcc conflicts
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 # Dependencies:
 # 1. The tiny initramfs image (produces cpio.gz)

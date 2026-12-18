@@ -36,7 +36,7 @@
 
 inherit nopackages
 
-INHIBIT_DEFAULT_DEPS = "1"
+INHIBIT_DEFAULT_DEPS = True
 
 # Required variables
 OCI_MULTIARCH_RECIPE ?= ""
@@ -270,4 +270,4 @@ python do_deploy() {
 addtask do_deploy after do_create_multiarch_index before do_build
 SPDX_DEPLOY_ALLOW_EMPTY:task-deploy = "1"
 
-EXCLUDE_FROM_WORLD = "1"
+EXCLUDE_FROM_WORLD = True

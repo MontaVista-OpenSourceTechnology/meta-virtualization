@@ -10,7 +10,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda
 COMPATIBLE_MACHINE = "^(${@'|'.join((d.getVar('XEN_ROCKCHIP_SOCS') or 'rk3399').split())})$"
 
 DEPENDS = "u-boot-mkimage-native"
-INHIBIT_DEFAULT_DEPS = "True"
+INHIBIT_DEFAULT_DEPS = True
 
 SRC_URI = "file://boot.cmd.xen.in"
 S = "${UNPACKDIR}"

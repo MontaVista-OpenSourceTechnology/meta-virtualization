@@ -118,6 +118,24 @@ python do_create_module_cache() {
             return stripped[1:-1]
         return stripped
 
+    def read_gomod_module(gomod_file):
+        """Return the module path declared in a go.mod, or None.
+
+        The module directive need not be the first line, e.g.:
+            // Copyright 2026 Google LLC
+            module github.com/example/repo // trailing comment
+        """
+        try:
+            with open(gomod_file, 'r', encoding='utf-8') as fh:
+                for line in fh:
+                    line = line.split('//', 1)[0].strip()
+                    parts = line.split(None, 1)
+                    if len(parts) == 2 and parts[0] == 'module':
+                        return sanitize_module_name(parts[1])
+        except (UnicodeDecodeError, IOError):
+            pass
+        return None
+
     go_sum_hashes = {}
     go_sum_entries = {}
     go_sum_path = Path(d.getVar('S')) / "src" / "import" / "go.sum"
@@ -292,20 +310,9 @@ python do_create_module_cache() {
                 if not gomod_file.exists():
                     continue
 
-                try:
-                    with gomod_file.open('r', encoding='utf-8') as fh:
-                        first_line = fh.readline().strip()
-                        # Parse: "module github.com/example/repo"
-                        if first_line.startswith('module '):
-                            canonical = first_line[7:].strip()  # Skip "module "
-                            # Remove any inline comments
-                            if '//' in canonical:
-                                canonical = canonical.split('//')[0].strip()
-                            # CRITICAL: Remove quotes from module names
-                            canonical = sanitize_module_name(canonical)
-                            return canonical, candidate
-                except (UnicodeDecodeError, IOError):
-                    continue
+                canonical = read_gomod_module(gomod_file)
+                if canonical:
+                    return canonical, candidate
 
             # Fallback: if no go.mod found, use requested path
             # This is normal for some modules (e.g., pure Go stdlib-like packages)
@@ -359,7 +366,6 @@ python do_create_module_cache() {
                 if guess and guess not in candidate_order:
                     candidate_order.append(guess)
 
-            target_header = f"module {module_path}\n"
             found = None
             try:
                 for go_mod in path.rglob('go.mod'):
@@ -368,12 +374,7 @@ python do_create_module_cache() {
                         continue
                     if 'vendor' in rel.parts:
                         continue
-                    try:
-                        with go_mod.open('r', encoding='utf-8') as fh:
-                            first_line = fh.readline()
-                    except UnicodeDecodeError:
-                        continue
-                    if first_line.strip() == target_header.strip():
+                    if read_gomod_module(go_mod) == module_path:
                         rel_dir = go_mod.parent.relative_to(path).as_posix()
                         found = rel_dir
                         break
